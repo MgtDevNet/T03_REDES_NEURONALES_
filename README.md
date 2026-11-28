@@ -31,10 +31,14 @@ Cada módulo usa la misma estructura interna:
 | `figures/`         | Figuras generadas desde el código                                         |
 | `results/`         | Tablas de métricas, resultados de búsqueda y de las 30 semillas           |
 
+## Estado del Módulo 1 en esta entrega
+
+La subsección del MLP global con ventanas de rezagos está consolidada en [`modulo1_demanda/README.md`](modulo1_demanda/README.md) y [`modulo1_demanda/docs/MLP_REZAGOS_METODOLOGIA.md`](modulo1_demanda/docs/MLP_REZAGOS_METODOLOGIA.md). Incluye entrenamiento con 30 semillas, comparación pareada con GLM, ensamble de cuantiles, métricas MAE/RMSE/MASE, evaluación probabilística, resultados desagregados y figuras regenerables. La siguiente etapa de modelamiento del módulo es DeepAR.
+
 ## Reglas comunes para todos los módulos
 
 - **Un solo comando** por experimento principal y un **modo demo** que tarde < 2 min
-  (ej. `python -m modulo1_demanda.src.train --config modulo1_demanda/configs/demo.yaml`).
+  (ej. `python -m modulo1_demanda.src.mlp.train --config modulo1_demanda/configs/mlp_demo.yaml`).
 - Todos los parámetros se cambian desde la línea de comandos o el YAML, **sin editar código**.
 - Semillas fijas y documentadas; configuración final entrenada con **30 semillas**.
 - Mismos datos y particiones para red neuronal y modelos de referencia.

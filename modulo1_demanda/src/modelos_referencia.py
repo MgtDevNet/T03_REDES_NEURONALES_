@@ -15,6 +15,7 @@ Artefactos generados:
 - results/metricas_referencia.csv
 - results/metricas_por_ruta.csv
 - results/pronosticos_30d.csv (horizonte 30 dias de marzo 2026 para las 848 rutas)
+- results/pronosticos_todas_ventanas.csv (las tres ventanas de prueba para comparar modelos)
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ RESULTS_DIR = MODULE_DIR / "results"
 
 MODEL_PATH = MODELS_DIR / "modelo_referencia.joblib"
 PRONOSTICOS_30D_CSV = RESULTS_DIR / "pronosticos_30d.csv"
+PRONOSTICOS_TODAS_CSV = RESULTS_DIR / "pronosticos_todas_ventanas.csv"
 METRICAS_REF_CSV = RESULTS_DIR / "metricas_referencia.csv"
 METRICAS_RUTA_CSV = RESULTS_DIR / "metricas_por_ruta.csv"
 
@@ -405,6 +407,16 @@ def entrenar_y_evaluar() -> dict[str, Any]:
         })
     metricas_ruta_df = pd.DataFrame(filas_ruta)
     metricas_ruta_df.to_csv(METRICAS_RUTA_CSV, index=False, encoding="utf-8")
+
+    # Exportacion completa de las tres ventanas para comparacion exacta ruta-fecha-horizonte.
+    todas_ventanas = test_eval.copy()
+    todas_ventanas["modelo"] = nombre_ganador
+    todas_ventanas["fecha"] = pd.to_datetime(todas_ventanas["fecha"]).dt.strftime("%Y-%m-%d")
+    todas_ventanas = todas_ventanas.rename(columns={"pasajeros_origen": "real"})[
+        ["ruta_id", "fecha", "ventana_test", "horizonte", "modelo", "pred_naive",
+         "p50_general", "p50_especifico", "p05", "p10", "p50", "p75", "p90", "p95", "real"]
+    ].sort_values(["ruta_id", "ventana_test", "fecha"])
+    todas_ventanas.to_csv(PRONOSTICOS_TODAS_CSV, index=False, encoding="utf-8")
 
     # Guardar pronosticos 30d (Marzo 2026) con el modelo ganador + columna p50 del otro enfoque para transparencia
     mar26 = test_eval[test_eval["ventana_test"] == "W3_Mar2026_Reciente"].copy()

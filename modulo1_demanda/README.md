@@ -1,57 +1,74 @@
 # Módulo 1 — Pronóstico de demanda y planeación de la operación
 
-Datos: «Operación de pasajeros y despacho de vehículos en la modalidad de transporte de
-pasajeros por carretera» (Superintendencia de Transporte, datos.gov.co) + DIVIPOLA (DANE).
+Datos: «Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera» (Superintendencia de Transporte, datos.gov.co) y codificación DIVIPOLA (DANE). El enunciado del curso ubica este módulo en las páginas 2–4 del PDF del trabajo.
 
-Ver el enunciado completo en `docs/instrucciones_trabajo_3.pdf` (páginas 2–4).
+## MLP global con ventanas de rezagos
 
-## Lo que este módulo debe entregar para la aplicación web
+Esta sección documenta el modelo MLP global entrenado para pronosticar `pasajeros_origen` por ruta y día, con horizonte directo de 30 días. La evaluación se realiza sobre tres ventanas temporales de prueba y se compara con el GLM Poisson específico por ruta.
 
-La app debe permitir: **elegir una ruta → ver el pronóstico a 30 días con banda de
-incertidumbre → ver flota y conductores requeridos → cambiar al menos dos parámetros
-(ocupación objetivo y cuantil) y ver cómo cambian**. Para eso necesitamos:
+| Componente | Especificación |
+|---|---|
+| Unidad de serie | `ruta_id` y fecha |
+| Variable objetivo | `pasajeros_origen` |
+| Historia | 56 días |
+| Horizonte | 30 días |
+| Desplazamiento de ventanas de entrenamiento | 7 días |
+| Entrenamiento | 2021–2023 y enero–julio de 2025 |
+| Validación | agosto–septiembre de 2025 |
+| Prueba | octubre de 2025, noviembre de 2025 y marzo de 2026 |
+| Arquitectura | MLP global con embedding de ruta y capas 512–256–128 |
+| Salida | P05, P10, P50, P75, P90 y P95 para cada día |
+| Corridas independientes | 30 semillas (42–71) |
 
-### 1. Modelos guardados (`models/`)
-- [ ] Mejor red neuronal final (MLP o LSTM/GRU/CNN-1D) guardada (`.keras` / `.pt`).
-- [ ] Mejor modelo de referencia guardado (SARIMA/ETS/regresión, con `joblib`/`pickle`).
-- [ ] Escaladores / codificadores usados en el preprocesamiento (`scaler.joblib`, etc.).
+## Resultados principales
 
-### 2. Pronósticos precalculados (`results/pronosticos_30d.csv`) — **lo más importante**
-Una tabla con el pronóstico de los próximos 30 días para **cada ruta**, con varios cuantiles,
-para que la app pueda cambiar el cuantil sin ejecutar el modelo:
+La comparación pareada GLM–MLP utiliza 65.220 observaciones comunes y 819 rutas. Las claves se verifican por ruta, fecha, ventana y horizonte, y los valores reales coinciden entre modelos.
 
-| ruta_id | fecha | modelo | p50 (o media) | p75 | p90 | p95 | real (si es periodo de prueba) |
-|---------|-------|--------|---------------|-----|-----|-----|-------------------------------|
+| Estrategia | MAE | RMSE | MASE global |
+|---|---:|---:|---:|
+| GLM Poisson por ruta | **65,34** | **153,50** | **0,989** |
+| MLP individual: media de 30 semillas | 79,38 | 188,37 | 1,201 ± 0,047 |
+| MLP ensamble de 30 semillas | 76,26 | 181,44 | 1,154 |
 
-### 3. Función de inferencia (`src/predict.py`)
-```python
-def predecir(ruta_id: str, fecha_inicio: str, horizonte: int = 30) -> pd.DataFrame:
-    """Devuelve columnas: fecha, p50, p75, p90, p95."""
+El MLP ensamble reduce el error respecto al promedio de las corridas individuales. El GLM presenta menor error puntual agregado en esta evaluación. El ensamble obtiene coberturas empíricas de 82,99 % para P10–P90 y 90,55 % para P05–P95, con intervalos más amplios que los del GLM.
+
+## Organización de artefactos
+
+- `configs/mlp.yaml`: configuración del experimento final.
+- `configs/mlp_demo.yaml`: configuración reducida para comprobar el flujo de ejecución.
+- `src/mlp/`: arquitectura, datos, entrenamiento, comparación, ensamble, métricas y generación de figuras.
+- `models/mlp/`: checkpoints y preprocesadores de las 30 semillas.
+- `results/mlp/`: métricas globales y desagregadas, pronósticos por semilla, ensamble, comparación GLM–MLP y MASE.
+- `figures/mlp/`: arquitectura, curvas de aprendizaje, variabilidad, error por horizonte y ejemplos de pronóstico.
+- `docs/MLP_REZAGOS_METODOLOGIA.md`: desarrollo metodológico, formulación matemática, resultados e interpretación.
+- `README_MLP.md`: instrucciones de ejecución y reproducibilidad.
+
+## Diseño temporal y control de información
+
+Cada ejemplo usa 56 días históricos y pronostica directamente los 30 días siguientes. Las ventanas se asignan según el intervalo completo del objetivo, sin cruzar bloques temporales. Los huecos históricos se conservan con indicadores de ausencia; se descartan ventanas cuyo objetivo futuro no tenga registro de origen. El preprocesamiento se ajusta exclusivamente con entrenamiento.
+
+## Ejecución
+
+Desde la raíz del repositorio, instalar dependencias y ejecutar las pruebas:
+
+```bash
+python -m pip install -r modulo1_demanda/requirements_mlp.txt
+python -m unittest modulo1_demanda.tests.test_mlp_particiones modulo1_demanda.tests.test_mlp_preprocesamiento_evaluacion modulo1_demanda.tests.test_mlp_mase -v
 ```
 
-### 4. Función de dimensionamiento (`src/flota.py`) — función pura, sin dependencias del modelo
-```python
-def dimensionar(demanda: pd.Series, params: dict) -> pd.DataFrame:
-    """Para cada día devuelve: despachos, vehiculos, conductores."""
+Para regenerar los artefactos de evaluación:
+
+```bash
+python -m modulo1_demanda.src.mlp.comparar_mlp_glm --mlp-results-dir modulo1_demanda/results/mlp
+python -m modulo1_demanda.src.mlp.consolidar_ensamble
+python -m modulo1_demanda.src.mlp.generar_figuras_resultados
+python -m modulo1_demanda.src.mlp.recalcular_mase
 ```
-Debe recibir como parámetros (no fijos en el código): capacidad por clase de vehículo,
-ocupación objetivo, tiempo de ciclo por ruta, horas de operación, jornada máxima,
-descansos, ausentismo y costos.
 
-### 5. Configuración operativa (`configs/operacion.yaml`)
-Todos los parámetros operativos anteriores, **con la cita de la norma/fuente primaria**
-(por ejemplo, la normativa de jornada de conductores) en comentarios del YAML.
+La configuración de demostración se ejecuta con:
 
-### 6. Datos procesados (`data/processed/`)
-- [ ] `series_diarias.csv` (o `.parquet`): `ruta_id, fecha, pasajeros` (+ variables exógenas).
-- [ ] `rutas.csv`: `ruta_id, origen, destino, divipola_origen, divipola_destino, sentido`
-      (nombres legibles para el selector de la app).
-- [ ] `festivos.csv` u otras exógenas usadas, con su fuente.
+```bash
+python -m modulo1_demanda.src.mlp.train --config modulo1_demanda/configs/mlp_demo.yaml
+```
 
-### 7. Resultados para el reporte (`results/`, `figures/`)
-- [ ] Tabla de métricas MAE, RMSE, MASE por ruta y agregadas; error por horizonte; cobertura y pérdida cuantílica.
-- [ ] Resultados de las 30 semillas (media, desv. estándar, mejor, peor).
-- [ ] Figuras mínimas del módulo + figuras comunes (arquitectura, curvas de aprendizaje,
-      búsqueda de hiperparámetros, diagramas de caja de las 30 semillas).
-- [ ] Respuestas a las 4 preguntas de negocio.
-- [ ] Al menos un hallazgo de «Cacería de la alucinación» documentado.
+La siguiente etapa de modelamiento avanzado del Módulo 1 es DeepAR.
