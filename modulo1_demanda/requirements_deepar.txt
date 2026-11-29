@@ -1,0 +1,12 @@
+# Dependencias para carga de series, entrenamiento PyTorch y evaluación compartida.
+numpy>=1.24
+pandas>=2.0
+polars>=0.20
+pyarrow>=14
+scikit-learn>=1.3
+torch>=2.1
+PyYAML>=6.0
+matplotlib>=3.7
+joblib>=1.2
+# Optimización bayesiana de hiperparámetros.
+optuna>=3.6

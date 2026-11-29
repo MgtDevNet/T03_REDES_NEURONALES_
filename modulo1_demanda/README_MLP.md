@@ -70,3 +70,7 @@ python -m modulo1_demanda.src.mlp.recalcular_mase
 El MLP usa rezagos de pasajeros, indicadores históricos de ausencia, distancia y embedding de ruta. No incluye explícitamente covariables futuras de calendario (día de semana, festivos, puentes y temporadas) que sí se exploraron en el EDA y se usan en el GLM. Esta diferencia de predictores debe tenerse presente al interpretar la comparación. El MLP se conserva como línea base neuronal global con cuantiles; la siguiente etapa neuronal del Módulo 1 es DeepAR.
 
 La metodología, fórmulas, resultados y referencias bibliográficas también se recogen en `docs/MLP_REZAGOS_METODOLOGIA.md`. La revisión técnica realizada para esta versión queda en `docs/AUDITORIA_MLP_CODIGO.md`.
+
+## Siguiente arquitectura secuencial: DeepAR
+
+El desarrollo de DeepAR está documentado por separado en `README_DEEPAR.md`, con código en `src/deepar/`, configuración final y de demostración, pruebas unitarias y notebooks 07–08. DeepAR comparte la construcción temporal del MLP, pero incorpora covariables calendario futuras y una verosimilitud binomial negativa. La comparación debe reconocer esa diferencia de información de entrada.

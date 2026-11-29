@@ -1,0 +1,22 @@
+INTEGRACION DEL OPTIMIZADOR DE DEEPAR
+
+1. Extrae el contenido de este ZIP en la raiz del repositorio T03_REDES_NEURONALES_.
+2. Acepta reemplazar los archivos existentes README_DEEPAR.md y requirements_deepar.txt.
+3. Instala la dependencia nueva si no esta instalada:
+   python -m pip install -r modulo1_demanda/requirements_deepar.txt
+4. Ejecuta las pruebas:
+   python -m unittest modulo1_demanda.tests.test_mlp_particiones modulo1_demanda.tests.test_mlp_preprocesamiento_evaluacion modulo1_demanda.tests.test_mlp_mase modulo1_demanda.tests.test_deepar modulo1_demanda.tests.test_deepar_optimizacion -v
+5. Inicia la busqueda desde la raiz:
+   python -m modulo1_demanda.src.deepar.optimizar --config modulo1_demanda/configs/deepar_optimizacion.yaml
+
+La busqueda inicial tiene 40 ensayos TPE. Para agregar 20 ensayos al mismo
+estudio persistente:
+   python -m modulo1_demanda.src.deepar.optimizar --config modulo1_demanda/configs/deepar_optimizacion.yaml --n-trials 20
+
+Los resultados se escriben en modulo1_demanda/results/deepar/optimizacion/.
+La mejor configuracion se genera en modulo1_demanda/configs/deepar_optimizado.yaml.
+El entrenamiento final optimizado se ejecuta manualmente despues de revisar:
+   python -m modulo1_demanda.src.deepar.train --config modulo1_demanda/configs/deepar_optimizado.yaml
+
+No se modifica ni se sobrescribe el entrenamiento DeepAR original. La busqueda
+utiliza train y validacion autoregresiva; no utiliza la particion test.

@@ -72,3 +72,27 @@ python -m modulo1_demanda.src.mlp.train --config modulo1_demanda/configs/mlp_dem
 ```
 
 La siguiente etapa de modelamiento avanzado del Módulo 1 es DeepAR.
+
+## DeepAR global autoregresivo
+
+La segunda arquitectura neuronal secuencial del módulo está implementada en `src/deepar/`. Reutiliza las series, el preprocesador train-only y las particiones del MLP; modela los conteos con una binomial negativa y añade covariables de calendario conocidas para los 30 días futuros. La configuración final entrena 30 semillas (42–71).
+
+- `configs/deepar.yaml`: experimento definitivo.
+- `configs/deepar_demo.yaml`: prueba reducida de cinco rutas, una semilla y tres épocas.
+- `src/deepar/`: carga de ventanas con calendario, LSTM autoregresiva, NLL binomial negativa, entrenamiento, simulación probabilística y evaluación.
+- `models/deepar/`: checkpoints, metadatos y preprocesador.
+- `results/deepar/`: pronósticos por semilla, ensamble, métricas y MASE.
+- `figures/deepar/`: curvas de entrenamiento y validación.
+- `notebooks/07_deepar_entrenamiento.ipynb` y `08_evaluacion_deepar.ipynb`: revisión, ejecución controlada y análisis.
+- `README_DEEPAR.md` y `docs/DEEPAR_METODOLOGIA.md`: instrucciones y metodología.
+
+Instalación, prueba y ejecución desde la raíz del repositorio:
+
+```bash
+python -m pip install -r modulo1_demanda/requirements_deepar.txt
+python -m unittest modulo1_demanda.tests.test_deepar -v
+python -m modulo1_demanda.src.deepar.train --config modulo1_demanda/configs/deepar_demo.yaml
+python -m modulo1_demanda.src.deepar.train --config modulo1_demanda/configs/deepar.yaml
+```
+
+Al comparar DeepAR con el MLP debe señalarse que DeepAR agrega variables calendario futuras conocidas; el contraste no aísla únicamente el efecto de la arquitectura.

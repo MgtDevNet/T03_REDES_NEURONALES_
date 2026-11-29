@@ -1,0 +1,68 @@
+# Configuración reducida para comprobar carga, particiones y entrenamiento.
+# No modifica la configuración definitiva mlp.yaml.
+seed: 42
+device: auto
+threads: 2
+window_size: 56
+horizon: 30
+window_stride: 7
+target: pasajeros_origen
+# Preprocesamiento: log1p para conteos/distancia; estandarización de continuas
+# y objetivo con parámetros ajustados solo en train; indicadores binarios intactos.
+history_features:
+  - pasajeros_origen
+  - pasajeros_transito
+  - dia_sin_registro_origen
+  - dia_sin_registro_transito
+static_features:
+  - dist_linea_recta_km
+hidden_units: [512, 256, 128]
+dropout: 0.20
+weight_decay: 0.0001
+learning_rate: 0.001
+batch_size: 64
+epochs: 3
+patience: 2
+loss: pinball
+quantiles: [0.05, 0.10, 0.50, 0.75, 0.90, 0.95]
+optimizer: adamw
+gradient_clip: 1.0
+num_workers: 0
+final_seeds: 1
+# Cinco rutas de mayor volumen del catálogo para la prueba técnica inicial.
+route_ids:
+  - "05001_05615"
+  - "50001_11001"
+  - "66001_63001"
+  - "63001_63401"
+  - "66001_66682"
+output:
+  model_dir: models/mlp_prueba
+  results_dir: results/mlp_prueba
+  figures_dir: figures/mlp_prueba
+
+temporal_split:
+  train_periods:
+    - name: B1_2021_2023
+      start: "2021-01-01"
+      end: "2023-12-31"
+    - name: B2_2025_ene_jul
+      start: "2025-01-01"
+      end: "2025-07-31"
+  validation:
+    name: validacion_ago_sep_2025
+    start: "2025-08-01"
+    end: "2025-09-30"
+  test_windows:
+    - name: W1_Oct2025_Receso
+      origin: "2025-09-30"
+      start: "2025-10-01"
+      end: "2025-10-30"
+    - name: W2_Nov2025_Puentes
+      origin: "2025-10-30"
+      start: "2025-10-31"
+      end: "2025-11-29"
+    - name: W3_Mar2026_Reciente
+      origin: "2026-02-28"
+      start: "2026-03-01"
+      end: "2026-03-30"

@@ -1,0 +1,69 @@
+IMPLEMENTACION DEEPAR - MODULO 1
+================================
+
+CONTENIDO
+---------
+Este paquete agrega la implementación de DeepAR al repositorio existente.
+Incluye:
+- LSTM encoder + decoder autoregresivo.
+- Verosimilitud binomial negativa para conteos.
+- Covariables de calendario conocidas con anticipacion.
+- Reutilizacion de ventanas, particiones y preprocesamiento del MLP.
+- Configuracion demo y configuracion final de 30 semillas.
+- Exportacion de pronosticos, cuantiles, metricas, MASE y figuras.
+- Comparador pareado DeepAR vs MLP vs GLM.
+- Notebooks 07 y 08, documentacion y pruebas.
+
+COMO INSTALAR LOS ARCHIVOS
+--------------------------
+1. Haz una copia de seguridad del repositorio local.
+2. Extrae este ZIP SOBRE la carpeta raiz de tu repositorio T03_REDES_NEURONALES_.
+   Debes aceptar combinar las carpetas y reemplazar solo los README indicados.
+3. No borres ni reemplaces la carpeta .git, data, app ni otros modulos.
+   Este paquete no contiene esas carpetas.
+4. Abre una terminal en la raiz del repositorio.
+
+INSTALAR DEPENDENCIAS
+---------------------
+python -m pip install -r modulo1_demanda/requirements_deepar.txt
+
+PRUEBAS UNITARIAS
+-----------------
+python -m unittest modulo1_demanda.tests.test_mlp_particiones modulo1_demanda.tests.test_mlp_preprocesamiento_evaluacion modulo1_demanda.tests.test_mlp_mase modulo1_demanda.tests.test_deepar -v
+
+PRUEBA DE HUMO CON DATOS DEL PROYECTO
+------------------------------------
+Primero ejecuta el modelo reducido con cinco rutas, una semilla y tres epocas:
+
+python -m modulo1_demanda.src.deepar.train --config modulo1_demanda/configs/deepar_demo.yaml
+
+Esta prueba utiliza data/processed/series_diarias.parquet y el calendario real.
+Sus salidas quedan separadas en models/deepar_demo/ y results/deepar_demo/.
+
+ENTRENAMIENTO FINAL
+-------------------
+Solo despues de que el demo termine sin errores, ejecuta:
+
+python -m modulo1_demanda.src.deepar.train --config modulo1_demanda/configs/deepar.yaml
+
+La configuracion final entrena 30 semillas (42 a 71), con hasta 100 epocas,
+parada temprana y 500 trayectorias simuladas por ventana para estimar cuantiles.
+Las salidas se guardan en models/deepar/, results/deepar/ y figures/deepar/.
+
+COMPARACION FINAL CON MLP Y GLM
+-------------------------------
+Cuando el entrenamiento final termine:
+
+python -m modulo1_demanda.src.deepar.comparar_deepar_glm_mlp
+
+El comparador requiere que exista el archivo ya generado por el MLP:
+modulo1_demanda/results/mlp/ensamble/pronosticos_ensamble_mlp_30_semillas.csv
+
+NOTE METODOLOGICA
+-----------------
+DeepAR usa covariables futuras conocidas de calendario que no se incluyeron en
+el MLP final. La comparacion entre arquitecturas debe mencionar esta diferencia.
+
+La implementacion fue probada con datos sinteticos y pruebas unitarias. Antes de
+entregar resultados, es obligatorio ejecutar el demo local contra el Parquet real
+y luego el entrenamiento definitivo.
