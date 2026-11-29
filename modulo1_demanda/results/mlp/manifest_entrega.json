@@ -1,0 +1,45 @@
+{
+  "artifact": "MLP rezagos final review package",
+  "scope": "Organización y documentación de la subsección MLP global con rezagos dentro del Módulo 1.",
+  "original_mlp_weights_retrained": false,
+  "mlp_source_architecture_changed": false,
+  "files_moved": [
+    "resultados_ensamble_mlp_glm/* -> modulo1_demanda/results/mlp/ensamble/"
+  ],
+  "tests": {
+    "command": "python -m unittest modulo1_demanda.tests.test_mlp_particiones modulo1_demanda.tests.test_mlp_preprocesamiento_evaluacion modulo1_demanda.tests.test_mlp_mase -v",
+    "passed": 9
+  },
+  "explicit_pending": [
+    "MASE exacto: ejecutar recalcular_mase.py con motor Parquet",
+    "DeepAR/secuencial",
+    "predict.py e interfaz Streamlit de demanda después de actualizar datos",
+    "búsqueda de hiperparámetros/tiempo de cómputo",
+    "preguntas de negocio y validación de parámetros operativos"
+  ],
+  "reproducibility_scripts": [
+    "python -m modulo1_demanda.src.mlp.consolidar_ensamble",
+    "python -m modulo1_demanda.src.mlp.generar_figuras_resultados",
+    "python -m modulo1_demanda.src.mlp.recalcular_mase"
+  ],
+  "verified_outputs": {
+    "n_semillas": 30,
+    "semillas": "42–71",
+    "n_observaciones_pareadas_mlp_glm": 65220,
+    "n_rutas_pareadas": 819,
+    "n_parametros_entrenables_mlp": 324852,
+    "n_pruebas_unitarias_aprobadas": 9,
+    "consolidacion_y_figuras_regeneradas": true
+  },
+  "limitations": [
+    "MASE no calculado en este entorno; script incluido y requiere polars/pyarrow.",
+    "No se ejecutó búsqueda automática de hiperparámetros ni se registró tiempo de cómputo.",
+    "DeepAR/arquitectura secuencial pendiente.",
+    "No se implementa predict.py ni la página web de demanda porque los datos procesados llegan hasta 2026-03-30 y los pronósticos exportados son históricos.",
+    "La evaluación usa tres orígenes fijados, no una malla diaria exhaustiva de orígenes rodantes.",
+    "El pronóstico ingenuo estacional aún debe recalcularse sobre las mismas 65.220 claves de la comparación pareada.",
+    "No se midió que el modo demo termine en menos de dos minutos ni se probó en un clon limpio de otra máquina.",
+    "requirements_mlp.txt declara versiones mínimas, no las versiones exactas del entorno histórico.",
+    "El análisis de hipótesis de estacionalidad anual y las figuras descriptivas generales del Módulo 1 siguen fuera del alcance de esta subsección."
+  ]
+}
