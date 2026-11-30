@@ -20,3 +20,8 @@ venv/
 # Sistema
 *:Zone.Identifier
 .DS_Store
+
+# Módulo 2: caché de imágenes, checkpoints de las semillas y salida de la demo
+modulo2_conduccion/data/processed/img256/
+modulo2_conduccion/models/checkpoints/
+demo_redes/
