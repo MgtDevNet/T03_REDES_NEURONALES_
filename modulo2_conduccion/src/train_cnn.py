@@ -9,6 +9,7 @@ Desde la raíz del repositorio:
 Pasos sueltos: cache | search --model scratch|transfer | final --model scratch|transfer.
 La partición viene de data/processed/particiones.csv (no se modifica). La
 búsqueda y la parada temprana usan solo validación.
+
 """
 
 import argparse
@@ -319,7 +320,17 @@ def search(kind, config, rows, out):
     pending = config[kind]["trials"] - len(study.trials)
     if pending > 0:
         study.optimize(objective, n_trials=pending, gc_after_trial=True)
-    study.trials_dataframe().to_csv(out["results"] / f"busqueda_{kind}.csv", index=False)
+    # Tabla de todos los trials (sin pandas, que no está en requirements.txt).
+    table = [{"trial": t.number, "estado": t.state.name, "f1_macro_val": t.value,
+              "epocas": t.user_attrs.get("epochs_run", ""),
+              "segundos": round((t.datetime_complete - t.datetime_start).total_seconds(), 1)
+              if t.datetime_complete else "", **{f"param_{k}": v for k, v in t.params.items()}}
+             for t in study.trials]
+    fields = list(dict.fromkeys(key for row in table for key in row))
+    with (out["results"] / f"busqueda_{kind}.csv").open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(table)
     best = study.best_trial
     states = [t.state.name for t in study.trials]
     summary = {"trial": best.number, "val_f1_macro": best.value, "params": best.user_attrs["params_full"],
@@ -431,6 +442,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-    

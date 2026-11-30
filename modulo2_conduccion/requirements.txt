@@ -8,3 +8,4 @@ scipy==1.17.0
 threadpoolctl==3.6.0
 torch==2.8.0
 torchvision==0.23.0
+optuna==5.1.0

@@ -1,0 +1,16 @@
+archivo,clase,original
+safe_driving_1.jpg,safe_driving,Multi-Class Driver Behavior Image Dataset/safe_driving/img_84822.jpg
+safe_driving_2.jpg,safe_driving,Multi-Class Driver Behavior Image Dataset/safe_driving/2019-04-2416-18-07.png
+safe_driving_3.jpg,safe_driving,Multi-Class Driver Behavior Image Dataset/safe_driving/IMG_20240930_144140926_HDR_AE.jpg
+turning_1.jpg,turning,Multi-Class Driver Behavior Image Dataset/turning/img_69967.jpg
+turning_2.jpg,turning,Multi-Class Driver Behavior Image Dataset/turning/img_2144.jpg
+turning_3.jpg,turning,Multi-Class Driver Behavior Image Dataset/turning/img_56064.jpg
+texting_phone_1.jpg,texting_phone,Multi-Class Driver Behavior Image Dataset/texting_phone/img_18323.jpg
+texting_phone_2.jpg,texting_phone,Multi-Class Driver Behavior Image Dataset/texting_phone/img_49213.jpg
+texting_phone_3.jpg,texting_phone,Multi-Class Driver Behavior Image Dataset/texting_phone/img_20185.jpg
+talking_phone_1.jpg,talking_phone,Multi-Class Driver Behavior Image Dataset/talking_phone/img_19260.jpg
+talking_phone_2.jpg,talking_phone,Multi-Class Driver Behavior Image Dataset/talking_phone/img_37385.jpg
+talking_phone_3.jpg,talking_phone,Multi-Class Driver Behavior Image Dataset/talking_phone/img_32614.jpg
+other_activities_1.jpg,other_activities,Multi-Class Driver Behavior Image Dataset/other_activities/2019-04-2416-34-14.png
+other_activities_2.jpg,other_activities,Multi-Class Driver Behavior Image Dataset/other_activities/IMG_20240930_133521363_HDR_AE.jpg
+other_activities_3.jpg,other_activities,Multi-Class Driver Behavior Image Dataset/other_activities/img_15417.jpg
