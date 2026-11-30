@@ -1,0 +1,60 @@
+# Espacio de búsqueda de hiperparámetros para la GRU Global (evaluado en validación con 1 semilla fija).
+# Una vez identificada la configuración ganadora, se copia a configs/gru.yaml para correr las 30 semillas.
+base_config: modulo1_demanda/configs/gru.yaml
+search_seed: 42
+max_epochs_search: 30
+patience_search: 6
+batch_size_search: 256
+output_csv: modulo1_demanda/results/gru/busqueda_hiperparametros.csv
+output_best_yaml: modulo1_demanda/configs/gru_best_from_search.yaml
+
+# Parrilla sistemática controlada (8 configuraciones representativas: capacidad, profundidad, regularización y lr)
+candidates:
+  - name: gru_h64_l1_d10_lr1e3
+    hidden_size: 64
+    num_layers: 1
+    dropout: 0.10
+    learning_rate: 0.001
+    route_embed_dim: 16
+  - name: gru_h64_l2_d20_lr1e3
+    hidden_size: 64
+    num_layers: 2
+    dropout: 0.20
+    learning_rate: 0.001
+    route_embed_dim: 16
+  - name: gru_h128_l1_d15_lr1e3
+    hidden_size: 128
+    num_layers: 1
+    dropout: 0.15
+    learning_rate: 0.001
+    route_embed_dim: 16
+  - name: gru_h128_l2_d20_lr1e3
+    hidden_size: 128
+    num_layers: 2
+    dropout: 0.20
+    learning_rate: 0.001
+    route_embed_dim: 16
+  - name: gru_h128_l2_d30_lr1e3
+    hidden_size: 128
+    num_layers: 2
+    dropout: 0.30
+    learning_rate: 0.001
+    route_embed_dim: 16
+  - name: gru_h128_l2_d20_lr5e4
+    hidden_size: 128
+    num_layers: 2
+    dropout: 0.20
+    learning_rate: 0.0005
+    route_embed_dim: 16
+  - name: gru_h192_l2_d25_lr1e3
+    hidden_size: 192
+    num_layers: 2
+    dropout: 0.25
+    learning_rate: 0.001
+    route_embed_dim: 24
+  - name: gru_h256_l2_d30_lr5e4
+    hidden_size: 256
+    num_layers: 2
+    dropout: 0.30
+    learning_rate: 0.0005
+    route_embed_dim: 24

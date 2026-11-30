@@ -1,13 +1,13 @@
 modelo,tipo,segmento,MAE,RMSE,MASE,Pinball_p50,Pinball_p75,Pinball_p90,Pinball_p95,Cobertura_IC80_pct,Cobertura_IC90_pct
-Ingenuo_Estacional,Base,Global (dias 1-30),77.58,201.15,1.1738,,,,,,
-GLM_Poisson_General_Global,General (global),Global (dias 1-30),70.86,168.41,1.0721,35.43,29.79,18.8,12.4,75.28,85.99
-GLM_Poisson_Especifico_PorRuta,Específico (por ruta),Global (dias 1-30),66.55,164.77,1.0068,33.27,28.47,18.26,12.05,74.32,84.8
-Ingenuo_Estacional,Base,Horizonte dias 1-7,76.72,193.0,1.1608,,,,,,
-GLM_Poisson_General_Global,General (global),Horizonte dias 1-7,73.14,164.9,1.1067,36.57,30.74,19.18,12.57,73.6,85.34
-GLM_Poisson_Especifico_PorRuta,Específico (por ruta),Horizonte dias 1-7,67.22,152.63,1.0171,33.61,28.46,17.95,11.71,73.31,84.43
-Ingenuo_Estacional,Base,Horizonte dias 8-14,79.42,202.7,1.2016,,,,,,
-GLM_Poisson_General_Global,General (global),Horizonte dias 8-14,69.39,166.31,1.0499,34.7,30.48,19.92,13.5,76.94,87.9
-GLM_Poisson_Especifico_PorRuta,Específico (por ruta),Horizonte dias 8-14,62.89,154.2,0.9516,31.45,27.76,18.08,12.06,76.51,87.34
-Ingenuo_Estacional,Base,Horizonte dias 15-30,77.15,203.95,1.1672,,,,,,
-GLM_Poisson_General_Global,General (global),Horizonte dias 15-30,70.51,170.82,1.0668,35.25,29.07,18.14,11.85,75.29,85.43
-GLM_Poisson_Especifico_PorRuta,Específico (por ruta),Horizonte dias 15-30,67.85,174.1,1.0265,33.92,28.79,18.48,12.2,73.8,83.86
+Ingenuo_Estacional,Base,Global (dias 1-30),65.98,167.88,1.0315,,,,,,
+GLM_Poisson_General_Global,General (global),Global (dias 1-30),62.0,153.59,0.9693,31.0,27.76,18.42,12.68,77.22,87.71
+GLM_Poisson_Especifico_PorRuta,Específico (por ruta),Global (dias 1-30),56.87,139.12,0.8891,28.44,24.75,15.96,10.67,76.75,87.66
+Ingenuo_Estacional,Base,Horizonte dias 1-7,68.14,165.95,1.0652,,,,,,
+GLM_Poisson_General_Global,General (global),Horizonte dias 1-7,69.58,164.31,1.0878,34.79,30.22,19.55,13.22,73.28,84.48
+GLM_Poisson_Especifico_PorRuta,Específico (por ruta),Horizonte dias 1-7,62.69,146.8,0.9801,31.34,26.14,16.47,10.86,74.14,85.1
+Ingenuo_Estacional,Base,Horizonte dias 8-14,69.49,176.77,1.0863,,,,,,
+GLM_Poisson_General_Global,General (global),Horizonte dias 8-14,64.49,163.15,1.0082,32.24,29.58,20.01,14.01,77.41,87.91
+GLM_Poisson_Especifico_PorRuta,Específico (por ruta),Horizonte dias 8-14,56.5,137.5,0.8834,28.25,25.07,16.48,11.15,77.36,88.45
+Ingenuo_Estacional,Base,Horizonte dias 15-30,63.41,164.59,0.9913,,,,,,
+GLM_Poisson_General_Global,General (global),Horizonte dias 15-30,57.44,143.8,0.898,28.72,25.82,17.19,11.83,78.92,89.08
+GLM_Poisson_Especifico_PorRuta,Específico (por ruta),Horizonte dias 15-30,54.4,136.24,0.8505,27.2,23.98,15.5,10.37,77.65,88.47

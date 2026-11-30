@@ -1,0 +1,6 @@
+modelo,n_obs,MAE,RMSE,MASE,Pinball_P50,Pinball_P75,Pinball_P90,Pinball_P95,IC80_pct,Anchura_IC80,IC90_pct,Anchura_IC90
+Ingenuo Estacional,58590,69.81,166.7,1.0914,,,,,,,,
+GLM Poisson Global,58590,65.57,153.17,1.0252,,,,,,,,
+GLM Poisson Específico (por ruta),58590,60.38,139.42,0.944,30.19,25.92,16.42,10.76,77.4,182.2,88.14,257.0
+MLP Global Ensamble (30 sem.),58590,73.71,174.44,1.1523,36.85,31.56,19.54,12.42,82.8,214.3,90.51,324.8
+GRU Global Ensamble (30 sem.),58590,51.41,121.2,0.8037,25.7,21.22,12.82,8.12,80.6,158.1,88.87,216.3

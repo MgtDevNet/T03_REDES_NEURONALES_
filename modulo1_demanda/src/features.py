@@ -64,7 +64,14 @@ def construir_ventanas(
     for (ruta, bloque), grupo in df.groupby(["ruta_id", "bloque_id"], sort=False):
         grupo = grupo.sort_values("fecha").reset_index(drop=True)
         fechas = grupo["fecha"].to_numpy(dtype="datetime64[D]")
-        valores = grupo[history_features].to_numpy(dtype=np.float32)
+        # En la entrada historica, los dias sin registro (ya marcados con dia_sin_registro_origen=1)
+        # pueden traer NaN en pasajeros_origen tras la correccion de build_dataset.py; se reemplazan
+        # por 0.0 solo en X_hist manteniendo intacto el objetivo Y para descartar huecos futuros.
+        valores_df = grupo[history_features].copy()
+        if target in valores_df.columns:
+            mask_hist_missing = grupo["dia_sin_registro_origen"].fillna(0).astype(bool)
+            valores_df.loc[mask_hist_missing, target] = valores_df.loc[mask_hist_missing, target].fillna(0.0)
+        valores = valores_df.to_numpy(dtype=np.float32)
         objetivo = grupo[target].to_numpy(dtype=np.float32)
         estaticas = (
             grupo.iloc[0][static_features].to_numpy(dtype=np.float32)
@@ -97,10 +104,14 @@ def construir_ventanas(
                 continue
 
             # Los huecos históricos se conservan junto con su indicador binario;
-            # los días objetivo futuros sí deben tener registro ORIGEN observado.
+            # los días objetivo futuros sí deben tener registro ORIGEN observado y válido.
             sin_registro_futuro = grupo["dia_sin_registro_origen"].iloc[end + 1 : stop]
             if sin_registro_futuro.isna().any() or sin_registro_futuro.astype(bool).any():
                 continue
+            if "dia_anomalo_cero_pax" in grupo.columns:
+                anomalo_futuro = grupo["dia_anomalo_cero_pax"].iloc[end + 1 : stop]
+                if anomalo_futuro.isna().any() or anomalo_futuro.astype(bool).any():
+                    continue
             if not np.isfinite(valores[start : end + 1]).all():
                 continue
             if not np.isfinite(objetivo[end + 1 : stop]).all():

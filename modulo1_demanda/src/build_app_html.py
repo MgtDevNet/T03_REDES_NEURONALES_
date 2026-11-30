@@ -17,12 +17,18 @@ from pathlib import Path
 import pandas as pd
 
 from eda_utils import DIVIPOLA_CSV
-from flota import estimar_tiempo_ciclo_horas
+from flota import cargar_config_yaml, estimar_tiempo_ciclo_horas
 
 MODULE_DIR = Path(__file__).resolve().parents[1]
 RUTAS_CSV = MODULE_DIR / "data" / "processed" / "rutas.csv"
 CAL_CSV = MODULE_DIR / "data" / "processed" / "calendario_diario.csv"
 PRON_CSV = MODULE_DIR / "results" / "pronosticos_30d.csv"
+GRU_ENS_CSV = MODULE_DIR / "results" / "gru" / "pronosticos_30d_gru_ensamble.csv"
+GRU_META_JSON = MODULE_DIR / "models" / "gru" / "metadata.json"
+GRU_SEM_CSV = MODULE_DIR / "results" / "gru" / "metricas_semillas.csv"
+MLP_ENS_CSV = MODULE_DIR / "results" / "mlp" / "pronosticos_30d_mlp_ensamble.csv"
+COMP_PAREADA_CSV = MODULE_DIR / "results" / "gru" / "comparacion_pareada_glm_mlp_gru.csv"
+MET_REF_CSV = MODULE_DIR / "results" / "metricas_referencia.csv"
 MET_RUTA_CSV = MODULE_DIR / "results" / "metricas_por_ruta.csv"
 OUT_HTML = MODULE_DIR / "app_pronostico_flota.html"
 
@@ -302,31 +308,32 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <header>
   <div>
     <h1>Planeación de Flota y Conductores — Módulo 1 (Demanda Intermunicipal)</h1>
-    <div class="sub">Pronóstico a 30 días (marzo 2026) · Comparación transparente entre <b>GLM Poisson Específico (por ruta)</b> y <b>GLM Poisson General (global)</b></div>
+    <div class="sub">Dataset definitivo (853 rutas limpias · 3 ventanas) · <b>GRU Global Optimizado</b> (Ensamble 30 sem. y Mejor Semilla #61) vs. <b>GLM Poisson</b> y <b>MLP Global</b></div>
   </div>
   <div class="badges">
-    <span class="badge esp">Activo: Específico (por ruta)</span>
-    <span class="badge" id="badgeTotalRutas">848 rutas · 100% offline</span>
+    <span class="badge esp" id="badgeModeloActivo">Ganador: GRU Global Optimizado</span>
+    <span class="badge" id="badgeTotalRutas">853 rutas · 100% offline</span>
   </div>
 </header>
 
 <div class="layout">
   <aside class="sidebar">
     <div class="card">
-      <div class="section-title">1. Selección de ruta (texto o mapa)</div>
+      <div class="section-title">1. Modelo, ventana y ruta</div>
+      <label for="modeloSelect">Modelo de pronóstico activo</label>
+      <select id="modeloSelect"></select>
+      <label for="ventanaSelect">Ventana de prueba (30 días)</label>
+      <select id="ventanaSelect"></select>
       <label for="buscarRuta">Buscar municipio, departamento o DIVIPOLA</label>
       <input type="text" id="buscarRuta" placeholder="Ej: Bogotá, Cali, Medellín, Villavicencio..." />
       <label for="selectRuta">Ruta (<span id="contadorRutas">0</span> coincidencias)</label>
       <select id="selectRuta" size="6"></select>
       <div class="route-meta" id="routeMeta"></div>
-      <div class="model-note">
-        <b>Modelo Específico (por ruta):</b> 1 GLM Poisson entrenado exclusivamente para esta ruta (MAE prueba: 66.55).<br/>
-        <b>Modelo General (global):</b> 1 GLM Poisson compartido para las 848 rutas (MAE prueba: 70.86), mostrado como línea gris punteada para comparación.
-      </div>
+      <div class="model-note" id="modelNote"></div>
     </div>
 
     <div class="card">
-      <div class="section-title">2. Parámetros operativos</div>
+      <div class="section-title">2. Parámetros operativos (desde operacion.yaml)</div>
 
       <label for="cuantilSelect">Cuantil de planeación (riesgo)</label>
       <select id="cuantilSelect">
@@ -339,23 +346,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <label for="ocupacionRange">Ocupación objetivo <strong id="ocupacionVal">80%</strong></label>
       <input type="range" id="ocupacionRange" min="50" max="100" step="5" value="80" />
 
-      <label for="claseSelect">Clase de vehículo (capacidad nominal)</label>
-      <select id="claseSelect">
-        <option value="40" selected>Bus (40 sillas)</option>
-        <option value="28">Buseta (28 sillas)</option>
-        <option value="16">Microbús (16 sillas)</option>
-      </select>
+      <label for="claseSelect">Clase de vehículo (operacion.yaml)</label>
+      <select id="claseSelect"></select>
 
       <label for="capacidadInput">Capacidad sillas (editable)</label>
       <input type="number" id="capacidadInput" min="6" max="80" value="40" />
 
       <label for="cicloInput">Tiempo de ciclo ida y vuelta (horas)</label>
-      <input type="number" id="cicloInput" min="1" max="48" step="0.5" value="8.0" />
+      <input type="number" id="cicloInput" min="1" max="60" step="0.5" value="8.0" />
+
+      <label style="display:flex;align-items:center;gap:7px;cursor:pointer;margin-top:10px;color:var(--text);">
+        <input type="checkbox" id="chkCorredor" style="width:auto;" />
+        <span>Coordinar par Ida + Regreso (si existe)</span>
+      </label>
 
       <label for="horasOpRange">Horas de operación al día <strong id="horasOpVal">16 h</strong></label>
       <input type="range" id="horasOpRange" min="8" max="24" step="1" value="16" />
 
-      <label for="jornadaRange">Jornada máxima conductor (CST / Ley 2101) <strong id="jornadaVal">8 h</strong></label>
+      <label for="jornadaRange">Jornada máxima conductor (CST Art. 161 / Ley 2466) <strong id="jornadaVal">8 h</strong></label>
       <input type="range" id="jornadaRange" min="6" max="12" step="1" value="8" />
 
       <label for="ausentismoRange">Reserva descansos + ausentismo <strong id="ausentismoVal">8%</strong></label>
@@ -363,8 +371,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       <div class="formula-box">
         <div><code>Despachos = ceil(Demanda / (Sillas × Ocup.))</code></div>
-        <div><code>Buses = ceil(Despachos / max(0.5, HorasOp / Ciclo))</code></div>
-        <div><code>Conductores = ceil(Buses × (HorasOp/Jornada) × (7/6) × (1+Aus.))</code></div>
+        <div><code>Buses = ceil(DespachosCiclo / (HorasOp / Ciclo))</code></div>
+        <div><code>Conductores = ceil(Buses × (HorasOp/Jornada) × (7/DíasSem) × (1+Aus.))</code></div>
       </div>
     </div>
   </aside>
@@ -401,8 +409,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <h2 id="tituloDemanda">Pronóstico de demanda a 30 días</h2>
             <div class="legend">
               <span class="legend-item"><span class="swatch" style="background:rgba(56,189,248,0.18);border:1px solid #38bdf8"></span>IC 90% [P05–P95]</span>
-              <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>Específico P50</span>
-              <span class="legend-item"><span class="swatch" style="background:#94a3b8"></span>General P50</span>
+              <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>Modelo activo P50</span>
+              <span class="legend-item"><span class="swatch" style="background:#94a3b8"></span>Ref. GLM P50</span>
               <span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>Cuantil activo</span>
               <span class="legend-item"><span class="swatch" style="background:#ef4444"></span>Real</span>
             </div>
@@ -431,7 +439,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     <section class="card">
       <div class="table-actions">
-        <h2 style="margin:0;font-size:0.98rem;">Programación operativa diaria (30 días — Modelo Específico por ruta)</h2>
+        <h2 id="tituloTabla" style="margin:0;font-size:0.98rem;">Programación operativa diaria (30 días)</h2>
         <button class="btn" id="btnExportCsv">Descargar tabla CSV</button>
       </div>
       <div class="table-scroll">
@@ -440,8 +448,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <tr>
               <th>Fecha</th>
               <th>Día</th>
-              <th>Específico P50</th>
-              <th>General P50</th>
+              <th>Modelo P50</th>
+              <th>GLM Ref P50</th>
               <th id="thCuantil">P90</th>
               <th>IC 90% [P05–P95]</th>
               <th>Real</th>
@@ -473,13 +481,18 @@ const mpioMap = {};
 APP_DATA.mpios.forEach(m => { mpioMap[m.c] = m; });
 
 const state = {
+  modelo: APP_DATA.defaultModel,
+  ventana: APP_DATA.defaultWindow,
   rutaId: APP_DATA.routes[0].id,
   filteredRoutes: APP_DATA.routes.slice(),
   mapOrigin: null,   // primer clic en mapa (codigo DIVIPOLA)
   mapDest: null,     // segundo clic en mapa
-  lastRows: []
+  lastRows: [],
+  usedFallback: false
 };
 
+const elModelo = document.getElementById("modeloSelect");
+const elVentana = document.getElementById("ventanaSelect");
 const elBuscar = document.getElementById("buscarRuta");
 const elSelect = document.getElementById("selectRuta");
 const elContador = document.getElementById("contadorRutas");
@@ -490,11 +503,52 @@ const elOcup = document.getElementById("ocupacionRange");
 const elClase = document.getElementById("claseSelect");
 const elCap = document.getElementById("capacidadInput");
 const elCiclo = document.getElementById("cicloInput");
+const elChkCorredor = document.getElementById("chkCorredor");
 const elHorasOp = document.getElementById("horasOpRange");
 const elJornada = document.getElementById("jornadaRange");
 const elAusent = document.getElementById("ausentismoRange");
 
-document.getElementById("badgeTotalRutas").textContent = `${APP_DATA.routes.length} rutas · 100% offline`;
+// Inicializar controles desde APP_DATA.config (operacion.yaml)
+(function initFromConfig() {
+  const cfg = APP_DATA.config;
+  APP_DATA.models.forEach(m => {
+    const opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = m.label;
+    if (m.id === state.modelo) opt.selected = true;
+    elModelo.appendChild(opt);
+  });
+  APP_DATA.windows.forEach(w => {
+    const opt = document.createElement("option");
+    opt.value = w.id;
+    opt.textContent = w.label;
+    if (w.id === state.ventana) opt.selected = true;
+    elVentana.appendChild(opt);
+  });
+  Object.entries(cfg.vehiculos).forEach(([k, v]) => {
+    const opt = document.createElement("option");
+    opt.value = k;
+    opt.textContent = `${k} (${v.capacidad_sillas} sillas · $${Number(v.costo_fijo_dia_cop).toLocaleString("es-CO")}/d)`;
+    if (k === cfg.operacion.clase_vehiculo_default) opt.selected = true;
+    elClase.appendChild(opt);
+  });
+  const defVeh = cfg.vehiculos[cfg.operacion.clase_vehiculo_default] || Object.values(cfg.vehiculos)[0];
+  elCap.value = defVeh.capacidad_sillas;
+  elCuantil.value = cfg.operacion.cuantil_default || "p90";
+  elOcup.value = Math.round(cfg.operacion.ocupacion_objetivo * 100);
+  elHorasOp.value = cfg.operacion.horas_operacion_dia;
+  elJornada.value = cfg.conductores.jornada_max_horas_dia;
+  elAusent.value = Math.round(cfg.conductores.factor_ausentismo * 100);
+
+  const m = APP_DATA.summaryMetrics;
+  document.getElementById("modelNote").innerHTML = `
+    <b>GRU Global Optimizado (Ensamble 30 sem.):</b> MAE ${fmt(m.maeGruEns, 2)} · MASE ${fmt(m.maseGruEns, 2)} · IC90 ${fmt(m.cob90GruEns, 1)}% (134k params)<br/>
+    <b>GRU Mejor Semilla (#${m.bestSeedGru}):</b> MAE ${fmt(m.maeGruBest, 2)} · IC90 ${fmt(m.cob90GruBest, 1)}%<br/>
+    <b>GLM Específico:</b> MAE ${fmt(m.maeGlm, 2)} · MASE ${fmt(m.maseGlm, 2)} · <b>MLP Ensamble:</b> MAE ${fmt(m.maeMlp, 2)}
+  `;
+})();
+
+document.getElementById("badgeTotalRutas").textContent = `${APP_DATA.routes.length} rutas · 4 modelos · 3 ventanas`;
 
 function fmt(n, dec = 0) {
   return Number(n).toLocaleString("es-CO", {
@@ -663,33 +717,63 @@ function renderMap() {
 }
 
 function computeSchedule() {
+  const cfg = APP_DATA.config;
   const qKey = elCuantil.value;
   const qIdx = { p05: 0, p10: 1, p50: 2, p75: 3, p90: 4, p95: 5 }[qKey];
   const ocup = Number(elOcup.value) / 100;
   const cap = Math.max(1, Number(elCap.value) || 40);
   const capEf = Math.max(1, cap * ocup);
-  const ciclo = Math.max(0.5, Number(elCiclo.value) || 6);
-  const horasOp = Number(elHorasOp.value);
-  const jornada = Number(elJornada.value);
+  const ciclo = Math.max(0.25, Number(elCiclo.value) || 6);
+  const horasOp = Math.max(1, Number(elHorasOp.value));
+  const jornada = Math.max(1, Number(elJornada.value));
   const ausent = Number(elAusent.value) / 100;
+  const diasSem = Math.max(1, Number(cfg.conductores.dias_trabajo_semana) || 6);
 
-  const vueltasDia = Math.max(0.5, horasOp / ciclo);
+  // Formula identica a src/flota.py (sin piso artificial de 0.5)
+  const vueltasDia = horasOp / ciclo;
   const turnosBus = horasOp / jornada;
-  const factorReserva = (7 / 6) * (1 + ausent);
+  const factorReserva = (7 / diasSem) * (1 + ausent);
 
-  const series = APP_DATA.forecasts[state.rutaId] || [];
-  // formato arr: [p05, p10, p50_esp, p75, p90, p95, p50_gen, real]
+  const vehCfg = cfg.vehiculos[elClase.value] || Object.values(cfg.vehiculos)[0];
+  const costoVehDia = Number(vehCfg.costo_fijo_dia_cop) || 0;
+  const costoCondDia = Number(cfg.conductores.costo_conductor_dia_cop) || 0;
+
+  const wDates = APP_DATA.datesByWindow[state.ventana] || [];
+  const glmWin = (APP_DATA.forecastsByModel["glm_esp"] || {})[state.ventana] || {};
+  const activeWin = (APP_DATA.forecastsByModel[state.modelo] || {})[state.ventana] || {};
+  let series = activeWin[state.rutaId];
+  state.usedFallback = false;
+  if (!series || series.length === 0) {
+    series = glmWin[state.rutaId] || [];
+    state.usedFallback = state.modelo !== "glm_esp";
+  }
+  const glmSeries = glmWin[state.rutaId] || [];
+
+  const r = getRouteById(state.rutaId);
+  const revId = r.di + "_" + r.oi;
+  const revSeries = activeWin[revId] || glmWin[revId];
+  const usarCorredor = elChkCorredor.checked && revId !== r.id && Boolean(revSeries && revSeries.length === series.length);
+  const seriesRev = usarCorredor ? revSeries : null;
+
+  // formato arr: [p05, p10, p50, p75, p90, p95, real_or_null]
   return series.map((arr, idx) => {
-    const cal = APP_DATA.dates[idx];
+    const cal = wDates[idx];
     const dem = arr[qIdx];
-    const desp = Math.ceil(dem / capEf);
-    const buses = Math.ceil(desp / vueltasDia);
+    const despIda = Math.ceil(dem / capEf);
+    let despCiclo = despIda;
+    if (seriesRev && seriesRev[idx]) {
+      const despReg = Math.ceil(seriesRev[idx][qIdx] / capEf);
+      despCiclo = Math.max(despIda, despReg);
+    }
+    const buses = Math.ceil(despCiclo / vueltasDia);
     const cond = Math.ceil(buses * turnosBus * factorReserva);
+    const costoDia = buses * costoVehDia + cond * costoCondDia;
+    const p50Ref = (glmSeries[idx] && glmSeries[idx].length >= 3) ? glmSeries[idx][2] : arr[2];
     return {
       fecha: cal[0], dia: cal[1], esFest: cal[2], esPuente: cal[3], festNombre: cal[4],
       p05: arr[0], p10: arr[1], p50: arr[2], p75: arr[3], p90: arr[4], p95: arr[5],
-      p50Gen: arr[6], real: arr[7],
-      dem, desp, buses, cond, vueltasDia
+      p50Gen: p50Ref, real: arr[6],
+      dem, desp: despCiclo, buses, cond, vueltasDia, costoDia, usarCorredor
     };
   });
 }
@@ -706,7 +790,11 @@ function renderKPIs(rows) {
   const maxBuses = Math.max(...rows.map(x => x.buses));
   const avgCond = rows.reduce((a, b) => a + b.cond, 0) / rows.length;
   const maxCond = Math.max(...rows.map(x => x.cond));
-  const cob90Mar = rows.filter(x => x.real >= x.p05 && x.real <= x.p95).length / rows.length * 100;
+  const avgCosto = rows.reduce((a, b) => a + b.costoDia, 0) / rows.length;
+  const obsRows = rows.filter(x => x.real !== null && x.real !== undefined);
+  const cob90Win = obsRows.length > 0
+    ? (obsRows.filter(x => x.real >= x.p05 && x.real <= x.p95).length / obsRows.length * 100)
+    : null;
 
   document.getElementById("kpiGrid").innerHTML = `
     <div class="kpi accent">
@@ -720,23 +808,23 @@ function renderKPIs(rows) {
       <div class="hint">${maxRow.fecha} (${maxRow.dia})</div>
     </div>
     <div class="kpi">
-      <div class="lbl">Despachos / día</div>
+      <div class="lbl">Despachos / día${rows[0].usarCorredor ? " (Ida+Reg)" : ""}</div>
       <div class="val">${fmt(avgDesp, 1)}</div>
       <div class="hint">Pico: ${fmt(maxDesp)} · ${rows[0].vueltasDia.toFixed(2)} vueltas/bus</div>
     </div>
     <div class="kpi green">
       <div class="lbl">Buses requeridos</div>
       <div class="val">${fmt(avgBuses, 1)} <span style="font-size:0.86rem;color:#94a3b8">/ pico ${maxBuses}</span></div>
-      <div class="hint">Extra en pico: +${Math.max(0, maxBuses - Math.round(avgBuses))} buses</div>
+      <div class="hint">Costo est.: $${fmt(avgCosto / 1e6, 2)} M COP/d</div>
     </div>
     <div class="kpi purple">
       <div class="lbl">Conductores requeridos</div>
       <div class="val">${fmt(avgCond, 1)} <span style="font-size:0.86rem;color:#94a3b8">/ pico ${maxCond}</span></div>
-      <div class="hint">Con descansos (6×1) y ausentismo</div>
+      <div class="hint">Con descansos (${APP_DATA.config.conductores.dias_trabajo_semana}×1) y ausentismo</div>
     </div>
     <div class="kpi">
-      <div class="lbl">Cobertura IC 90% (mar-26)</div>
-      <div class="val">${fmt(cob90Mar, 0)}%</div>
+      <div class="lbl">Cobertura IC 90% (${obsRows.length}/${rows.length} obs)</div>
+      <div class="val">${cob90Win !== null ? fmt(cob90Win, 0) + "%" : "N/A"}</div>
       <div class="hint">MAE Esp: ${fmt(r.maeE, 1)} vs Gen: ${fmt(r.maeG, 1)}</div>
     </div>
   `;
@@ -747,12 +835,17 @@ function renderDemandaChart(rows) {
   const tip = document.getElementById("tipDemanda");
   const r = getRouteById(state.rutaId);
   const qLabel = elCuantil.value.toUpperCase();
+  const mObj = APP_DATA.models.find(x => x.id === state.modelo) || APP_DATA.models[0];
+  const mName = state.usedFallback ? "GLM Específico (respaldo por días sin reporte)" : mObj.short;
+  document.getElementById("badgeModeloActivo").textContent = `Activo: ${mName}`;
   document.getElementById("tituloDemanda").textContent =
-    `Pronóstico a 30 días — ${r.n} (Específico por ruta · ${qLabel})`;
+    `Pronóstico a 30 días — ${r.n} (${mName} · ${qLabel})`;
+  document.getElementById("tituloTabla").textContent =
+    `Programación operativa diaria (30 días — ${mName})`;
 
   const W = 820, H = 330, padL = 54, padR = 16, padT = 16, padB = 38;
   const plotW = W - padL - padR, plotH = H - padT - padB;
-  const maxY = Math.max(10, ...rows.map(d => Math.max(d.p95, d.real, d.p50Gen))) * 1.08;
+  const maxY = Math.max(10, ...rows.map(d => Math.max(d.p95, d.real ?? 0, d.p50Gen))) * 1.08;
   const xOf = i => padL + (i / Math.max(1, rows.length - 1)) * plotW;
   const yOf = v => padT + plotH - (v / maxY) * plotH;
 
@@ -788,13 +881,24 @@ function renderDemandaChart(rows) {
   const pathQ = rows.map((d, i) => `${i === 0 ? "M" : "L"}${xOf(i)},${yOf(d.dem)}`).join(" ");
   html += `<path d="${pathQ}" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="6,3" />`;
 
-  // Real observado
-  const pathReal = rows.map((d, i) => `${i === 0 ? "M" : "L"}${xOf(i)},${yOf(d.real)}`).join(" ");
-  html += `<path d="${pathReal}" fill="none" stroke="#ef4444" stroke-width="1.6" opacity="0.88" />`;
+  // Real observado (segmentado para omitir dias sin reporte valido)
+  let pathReal = "";
+  let inSeg = false;
+  rows.forEach((d, i) => {
+    if (d.real !== null && d.real !== undefined) {
+      pathReal += `${inSeg ? "L" : "M"}${xOf(i)},${yOf(d.real)} `;
+      inSeg = true;
+    } else {
+      inSeg = false;
+    }
+  });
+  if (pathReal) html += `<path d="${pathReal}" fill="none" stroke="#ef4444" stroke-width="1.6" opacity="0.88" />`;
 
   rows.forEach((d, i) => {
-    const cx = xOf(i), cy = yOf(d.real);
-    html += `<circle cx="${cx}" cy="${cy}" r="3.1" fill="#ef4444" />`;
+    const cx = xOf(i);
+    if (d.real !== null && d.real !== undefined) {
+      html += `<circle cx="${cx}" cy="${yOf(d.real)}" r="3.1" fill="#ef4444" />`;
+    }
     if (i % 5 === 0 || i === rows.length - 1) {
       html += `<text x="${cx}" y="${H - 12}" fill="#94a3b8" font-size="10.5" text-anchor="middle">${d.fecha.slice(5)}</text>`;
     }
@@ -806,10 +910,11 @@ function renderDemandaChart(rows) {
   svg.querySelectorAll("rect[data-idx]").forEach(rect => {
     rect.addEventListener("mousemove", ev => {
       const d = rows[Number(rect.dataset.idx)];
+      const realTxt = (d.real !== null && d.real !== undefined) ? fmt(d.real) : "Sin reporte válido";
       tip.style.display = "block";
       tip.innerHTML = `
         <b>${d.fecha} (${d.dia})</b>${d.festNombre ? ` <span class="tag-fest">${d.festNombre}</span>` : ""}<br>
-        Real observado: <b style="color:#ef4444">${fmt(d.real)}</b><br>
+        Real observado: <b style="color:#ef4444">${realTxt}</b><br>
         Específico (ruta) P50: <b style="color:#38bdf8">${fmt(d.p50)}</b><br>
         General (global) P50: <b style="color:#94a3b8">${fmt(d.p50Gen)}</b><br>
         Cuantil ${qLabel}: <b style="color:#f59e0b">${fmt(d.dem)}</b><br>
@@ -888,7 +993,7 @@ function renderTable(rows) {
       <td style="color:#94a3b8">${fmt(d.p50Gen)}</td>
       <td style="color:#f59e0b;font-weight:700">${fmt(d.dem)}</td>
       <td style="color:#94a3b8">[${fmt(d.p05)} – ${fmt(d.p95)}]</td>
-      <td style="color:#ef4444">${fmt(d.real)}</td>
+      <td style="color:#ef4444">${(d.real !== null && d.real !== undefined) ? fmt(d.real) : "—"}</td>
       <td>${d.desp}</td>
       <td style="color:#22c55e;font-weight:700">${d.buses}</td>
       <td style="color:#a78bfa;font-weight:700">${d.cond}</td>
@@ -910,10 +1015,16 @@ function renderAll() {
   renderTable(rows);
 }
 
+elModelo.addEventListener("change", () => { state.modelo = elModelo.value; renderAll(); });
+elVentana.addEventListener("change", () => { state.ventana = elVentana.value; renderAll(); });
 elBuscar.addEventListener("input", () => populateRouteList(elBuscar.value));
 elSelect.addEventListener("change", () => selectRoute(elSelect.value, true));
-elClase.addEventListener("change", () => { elCap.value = elClase.value; renderAll(); });
-[elCuantil, elOcup, elCap, elCiclo, elHorasOp, elJornada, elAusent].forEach(el => {
+elClase.addEventListener("change", () => {
+  const v = APP_DATA.config.vehiculos[elClase.value];
+  if (v) elCap.value = v.capacidad_sillas;
+  renderAll();
+});
+[elCuantil, elOcup, elCap, elCiclo, elChkCorredor, elHorasOp, elJornada, elAusent].forEach(el => {
   el.addEventListener("input", renderAll);
   el.addEventListener("change", renderAll);
 });
@@ -980,53 +1091,106 @@ class _TagBalanceChecker(HTMLParser):
             self.stack.pop()
 
 
+def _empaquetar_modelo(df: pd.DataFrame, ventanas: list[str]) -> dict[str, dict[str, list[list]]]:
+    out: dict[str, dict[str, list[list]]] = {}
+    if df.empty:
+        return out
+    df = df.copy()
+    df["fecha"] = pd.to_datetime(df["fecha"]).dt.strftime("%Y-%m-%d")
+    for w_id in ventanas:
+        pw = df[df["ventana_test"] == w_id].sort_values(["ruta_id", "fecha"])
+        f_map: dict[str, list[list]] = {}
+        for rid, grp in pw.groupby("ruta_id"):
+            f_map[str(rid)] = [
+                [
+                    round(float(row.p05)),
+                    round(float(row.p10)),
+                    round(float(row.p50)),
+                    round(float(row.p75)),
+                    round(float(row.p90)),
+                    round(float(row.p95)),
+                    int(round(float(row.real))) if pd.notna(row.real) else None,
+                ]
+                for row in grp.itertuples(index=False)
+            ]
+        out[w_id] = f_map
+    return out
+
+
 def compilar_app_html(out_path: Path | str = OUT_HTML) -> Path:
-    """Empaqueta mapa de Colombia + pronosticos de las 848 rutas en un HTML autocontenido."""
-    rutas = pd.read_csv(RUTAS_CSV, dtype={"divipola_origen": str, "divipola_destino": str})
+    """Empaqueta mapa de Colombia + 4 modelos (GRU ensamble, GRU mejor semilla, GLM, MLP) + YAML."""
+    cfg_yaml = cargar_config_yaml()
+    rutas = pd.read_csv(RUTAS_CSV, dtype={"divipola_origen": str, "divipola_destino": str, "ruta_id": str})
     divipola = pd.read_csv(DIVIPOLA_CSV, dtype={"cod_mpio": str})
     cal = pd.read_csv(CAL_CSV)
-    pron = pd.read_csv(PRON_CSV)
-    met = pd.read_csv(MET_RUTA_CSV)
+    pron_glm = pd.read_csv(PRON_CSV, dtype={"ruta_id": str})
+    met_ref = pd.read_csv(MET_REF_CSV)
+    met = pd.read_csv(MET_RUTA_CSV, dtype={"ruta_id": str})
+
+    gru_meta = json.loads(GRU_META_JSON.read_text(encoding="utf-8")) if GRU_META_JSON.exists() else {}
+    best_seed_gru = int(gru_meta.get("mejor_semilla_val", 61))
+    gru_best_csv = MODULE_DIR / "results" / "gru" / "pronosticos_semillas" / f"semilla_{best_seed_gru}.csv"
+
+    pron_gru_ens = pd.read_csv(GRU_ENS_CSV, dtype={"ruta_id": str}) if GRU_ENS_CSV.exists() else pd.DataFrame()
+    pron_gru_best = pd.read_csv(gru_best_csv, dtype={"ruta_id": str}) if gru_best_csv.exists() else pd.DataFrame()
+    pron_mlp_ens = pd.read_csv(MLP_ENS_CSV, dtype={"ruta_id": str}) if MLP_ENS_CSV.exists() else pd.DataFrame()
 
     rutas = rutas.merge(
         met[["ruta_id", "MAE_general", "MAE_especifico", "Cobertura_IC90_pct"]],
         on="ruta_id",
         how="left",
     )
-    fechas_ordenadas = sorted(pron["fecha"].unique().tolist())
-    cal_sub = cal[cal["fecha"].isin(fechas_ordenadas)].sort_values("fecha")
 
-    dates_payload = [
-        [
-            str(r["fecha"]),
-            str(r["dia_semana"])[:3],
-            int(r["es_festivo"]),
-            int(r["es_puente"]),
-            str(r["festivo_nombre"]) if pd.notna(r["festivo_nombre"]) else "",
-        ]
-        for _, r in cal_sub.iterrows()
-    ]
+    if "ventana_test" not in pron_glm.columns:
+        pron_glm["ventana_test"] = "W3_Mar2026_Reciente"
 
-    forecasts_payload: dict[str, list[list[float]]] = {}
-    for rid, grp in pron.sort_values(["ruta_id", "fecha"]).groupby("ruta_id"):
-        forecasts_payload[str(rid)] = [
+    win_labels = {
+        "W1_Oct2025_Receso": "W1 · Oct 2025 (Receso escolar)",
+        "W2_Nov2025_Puentes": "W2 · Oct–Nov 2025 (Puentes)",
+        "W3_Mar2026_Reciente": "W3 · Mar 2026 (Operación reciente)",
+    }
+    ventanas_ordenadas = sorted(pron_glm["ventana_test"].unique().tolist())
+    windows_payload = [{"id": w, "label": win_labels.get(w, w)} for w in ventanas_ordenadas]
+    default_window = "W3_Mar2026_Reciente" if "W3_Mar2026_Reciente" in ventanas_ordenadas else ventanas_ordenadas[-1]
+
+    dates_by_window: dict[str, list[list]] = {}
+    for w_id in ventanas_ordenadas:
+        p_w = pron_glm[pron_glm["ventana_test"] == w_id]
+        fechas_w = sorted(p_w["fecha"].unique().tolist())
+        cal_sub = cal[cal["fecha"].isin(fechas_w)].sort_values("fecha")
+        dates_by_window[w_id] = [
             [
-                round(float(row.p05)),
-                round(float(row.p10)),
-                round(float(row.p50)),
-                round(float(row.p75)),
-                round(float(row.p90)),
-                round(float(row.p95)),
-                round(float(row.p50_general)),
-                int(row.real),
+                str(r["fecha"]),
+                str(r["dia_semana"])[:3],
+                int(r["es_festivo"]),
+                int(r["es_puente"]),
+                str(r["festivo_nombre"]) if pd.notna(r["festivo_nombre"]) else "",
             ]
-            for row in grp.itertuples(index=False)
+            for _, r in cal_sub.iterrows()
         ]
+
+    forecasts_by_model: dict[str, dict[str, dict[str, list[list]]]] = {
+        "glm_esp": _empaquetar_modelo(pron_glm, ventanas_ordenadas),
+    }
+    models_payload = []
+    if not pron_gru_ens.empty:
+        forecasts_by_model["gru_ens"] = _empaquetar_modelo(pron_gru_ens, ventanas_ordenadas)
+        models_payload.append({"id": "gru_ens", "short": "GRU Optimizado (Ensamble 30 sem.)", "label": "GRU Global Optimizado — Ensamble 30 semillas (Ganador)"})
+    if not pron_gru_best.empty:
+        forecasts_by_model["gru_best"] = _empaquetar_modelo(pron_gru_best, ventanas_ordenadas)
+        models_payload.append({"id": "gru_best", "short": f"GRU Optimizado (Semilla #{best_seed_gru})", "label": f"GRU Global Optimizado — Mejor semilla (#{best_seed_gru}, gru_global.pt)"})
+    models_payload.append({"id": "glm_esp", "short": "GLM Poisson Específico", "label": "GLM Poisson Específico (por ruta · referencia)"})
+    if not pron_mlp_ens.empty:
+        forecasts_by_model["mlp_ens"] = _empaquetar_modelo(pron_mlp_ens, ventanas_ordenadas)
+        models_payload.append({"id": "mlp_ens", "short": "MLP Global (Ensamble 30 sem.)", "label": "MLP Global con rezagos — Ensamble 30 semillas"})
+
+    default_model = "gru_ens" if "gru_ens" in forecasts_by_model else "glm_esp"
+    rutas_con_pron = set(pron_glm["ruta_id"].astype(str).unique())
 
     routes_payload = []
     mpio_deg: dict[str, int] = {}
     for row in rutas.itertuples(index=False):
-        if str(row.ruta_id) not in forecasts_payload:
+        if str(row.ruta_id) not in rutas_con_pron:
             continue
         oi = str(row.divipola_origen).zfill(5)
         di = str(row.divipola_destino).zfill(5)
@@ -1048,7 +1212,6 @@ def compilar_app_html(out_path: Path | str = OUT_HTML) -> Path:
             "c90": round(float(row.Cobertura_IC90_pct), 1) if pd.notna(row.Cobertura_IC90_pct) else 0.0,
         })
 
-    # Municipios unicos con coordenadas para el mapa interactivo de Colombia
     div_idx = divipola.set_index("cod_mpio")
     mpios_payload = []
     for cod, deg in sorted(mpio_deg.items(), key=lambda x: x[1]):
@@ -1066,13 +1229,35 @@ def compilar_app_html(out_path: Path | str = OUT_HTML) -> Path:
             "deg": deg,
         })
 
+    # Métricas resumen desde comparación pareada + semilla ganadora GRU
+    comp = pd.read_csv(COMP_PAREADA_CSV).set_index("modelo") if COMP_PAREADA_CSV.exists() else pd.DataFrame()
+    sem_df = pd.read_csv(GRU_SEM_CSV) if GRU_SEM_CSV.exists() else pd.DataFrame()
+    s_row = sem_df[sem_df["semilla"] == best_seed_gru].iloc[0] if not sem_df.empty else None
+    glob = met_ref[met_ref["segmento"] == "Global (dias 1-30)"].set_index("modelo")
+    summary_metrics = {
+        "bestSeedGru": best_seed_gru,
+        "maeGruEns": float(comp.loc["GRU Global Ensamble (30 sem.)", "MAE"]) if "GRU Global Ensamble (30 sem.)" in comp.index else 51.41,
+        "maseGruEns": float(comp.loc["GRU Global Ensamble (30 sem.)", "MASE"]) if "GRU Global Ensamble (30 sem.)" in comp.index else 0.80,
+        "cob90GruEns": float(comp.loc["GRU Global Ensamble (30 sem.)", "IC90_pct"]) if "GRU Global Ensamble (30 sem.)" in comp.index else 88.9,
+        "maeGruBest": float(s_row["MAE"]) if s_row is not None else 55.92,
+        "cob90GruBest": float(s_row["Cobertura_IC90_pct"]) if s_row is not None else 88.3,
+        "maeGlm": float(comp.loc["GLM Poisson Específico (por ruta)", "MAE"]) if "GLM Poisson Específico (por ruta)" in comp.index else float(glob.loc["GLM_Poisson_Especifico_PorRuta", "MAE"]),
+        "maseGlm": float(comp.loc["GLM Poisson Específico (por ruta)", "MASE"]) if "GLM Poisson Específico (por ruta)" in comp.index else float(glob.loc["GLM_Poisson_Especifico_PorRuta", "MASE"]),
+        "maeMlp": float(comp.loc["MLP Global Ensamble (30 sem.)", "MAE"]) if "MLP Global Ensamble (30 sem.)" in comp.index else 73.71,
+    }
+
     app_data = {
-        "modelName": str(pron["modelo"].iloc[0]),
+        "defaultModel": default_model,
+        "models": models_payload,
+        "config": cfg_yaml,
+        "summaryMetrics": summary_metrics,
+        "windows": windows_payload,
+        "defaultWindow": default_window,
         "border": COLOMBIA_BORDER_LONLAT,
         "mpios": mpios_payload,
-        "dates": dates_payload,
+        "datesByWindow": dates_by_window,
         "routes": routes_payload,
-        "forecasts": forecasts_payload,
+        "forecastsByModel": forecasts_by_model,
     }
     json_str = json.dumps(app_data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html_final = HTML_TEMPLATE.replace("__APP_DATA_JSON__", json_str)

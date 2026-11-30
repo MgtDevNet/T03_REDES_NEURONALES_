@@ -124,7 +124,7 @@ FESTIVOS_COLOMBIA: dict[int, list[tuple[str, str]]] = {
         ("2025-05-01", "Dia del Trabajo"),
         ("2025-06-02", "Ascension del Senor"),
         ("2025-06-23", "Corpus Christi"),
-        ("2025-06-30", "Sagrado Corazon"),
+        ("2025-06-30", "Sagrado Corazon / San Pedro y San Pablo"),
         ("2025-07-20", "Independencia"),
         ("2025-08-07", "Batalla de Boyaca"),
         ("2025-08-18", "Asuncion de la Virgen"),
