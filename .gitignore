@@ -2,6 +2,13 @@
 modulo*/data/raw/*
 !modulo*/data/raw/.gitkeep
 
+# Pronósticos masivos por semilla individual (se versionan los resúmenes y ensambles)
+modulo1_demanda/results/*/pronosticos_semillas/
+modulo1_demanda/models/*/gru_semilla_*.pt
+modulo1_demanda/models/*/mlp_semilla_*.pt
+modulo1_demanda/models/*/deepar_semilla_*.pt
+modulo1_demanda/results/deepar/optimizacion/*.db
+
 # Python
 __pycache__/
 *.pyc

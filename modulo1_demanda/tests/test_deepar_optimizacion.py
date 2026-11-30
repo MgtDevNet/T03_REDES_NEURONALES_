@@ -1,13 +1,17 @@
 """Pruebas unitarias del espacio de búsqueda y objetivo Optuna de DeepAR."""
 from __future__ import annotations
 
+import importlib.util
 import unittest
 
-from modulo1_demanda.src.deepar.optimizar import (
-    _objetivo_pinball,
-    _sugerir_hiperparametros,
-    _validar_rangos,
-)
+HAS_OPTUNA = importlib.util.find_spec("optuna") is not None
+
+if HAS_OPTUNA:
+    from modulo1_demanda.src.deepar.optimizar import (
+        _objetivo_pinball,
+        _sugerir_hiperparametros,
+        _validar_rangos,
+    )
 
 
 class TrialDeterminista:
@@ -18,6 +22,7 @@ class TrialDeterminista:
         return float(low)
 
 
+@unittest.skipUnless(HAS_OPTUNA, "optuna es opcional y no está instalado en este entorno")
 class TestOptimizacionDeepAR(unittest.TestCase):
     def setUp(self):
         self.ranges = {

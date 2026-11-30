@@ -25,11 +25,18 @@ operacion:
   tiempo_terminal_horas: 1.0         # Tiempo de alistamiento, abordaje y despacho por extremo (horas)
 
 conductores:
-  # Jornada maxima laboral en Colombia:
-  # - Codigo Sustantivo del Trabajo (Art. 161), modificado por la Ley 2101 de 2021:
-  #   reduccion gradual hasta 42 horas semanales (44h desde jul-2025, 42h desde jul-2026) y maximo 8h-9h diarias ordinarias.
-  # - Resolucion 1223 de 2014 / Decreto 1079 de 2015 (MinTransporte) y politicas de seguridad vial (PESV, Res. 40595 de 2022):
-  #   limite recomendado de conduccion efectiva diaria de 8 horas (maximo 10h con relevo en rutas largas).
+  # 1. Jornada laboral ordinaria en Colombia (normativa laboral vigente):
+  #    - Codigo Sustantivo del Trabajo, Art. 161, modificado por la Ley 2466 de 2025 (Art. 11),
+  #      en concordancia con la aplicacion gradual de la Ley 2101 de 2021 (Arts. 2 y 3):
+  #      jornada maxima ordinaria de 42 horas semanales (vigente desde el 15 de julio de 2026)
+  #      y 8 horas diarias (distribuible de comun acuerdo en 5 a 6 dias; jornada flexible de 4 a 9 h/dia).
+  #    - Descanso semanal obligatorio: CST Art. 172 (1 dia de descanso por semana).
+  #    - Vacaciones anuales remuneradas: CST Art. 186 (15 dias habiles/anio, base del factor de reserva).
+  # 2. Limite operativo de conduccion efectiva y gestion de fatiga (seguridad vial, separado de la jornada laboral):
+  #    - Politicas del Plan Estrategico de Seguridad Vial (PESV, Resolucion 40595 de 2022, MinTransporte)
+  #      y lineamientos de prevencion de fatiga para transporte intermunicipal de pasajeros:
+  #      referencia operativa de maximo 8 h diarias de conduccion efectiva por turno (con pausas activas
+  #      y relevo en recorridos de larga distancia).
   jornada_max_horas_dia: 8.0
   dias_trabajo_semana: 6.0           # 1 dia de descanso obligatorio por cada 6 trabajados (CST Art. 172)
   factor_ausentismo: 0.08            # 8% reserva por vacaciones, incapacidades y permisos (CST Art. 186 + margen operativo)

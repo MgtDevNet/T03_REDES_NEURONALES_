@@ -1,0 +1,25 @@
+{
+  "modelo": "GRUGlobalCuantiles",
+  "device": "cuda",
+  "n_rutas_train": 849,
+  "n_parametros_entrenables": 134038,
+  "n_semillas": 30,
+  "mejor_semilla_val": 61,
+  "best_val_loss": 0.05215937764218934,
+  "tiempo_total_seg": 6210.85,
+  "metricas_ensamble": {
+    "n_observaciones": 58680,
+    "MAE": 51.355200749829585,
+    "RMSE": 121.11407688490642,
+    "Pinball_P05": 8.498693907634628,
+    "Pinball_P10": 12.907207430129516,
+    "Pinball_P50": 25.677600374914793,
+    "Pinball_P75": 21.198628663940013,
+    "Pinball_P90": 12.803540490797543,
+    "Pinball_P95": 8.108034270620317,
+    "Cobertura_IC80_pct": 80.61008861622358,
+    "Anchura_IC80": 157.9614055896387,
+    "Cobertura_IC90_pct": 88.87695978186775,
+    "Anchura_IC90": 216.04033043626447
+  }
+}

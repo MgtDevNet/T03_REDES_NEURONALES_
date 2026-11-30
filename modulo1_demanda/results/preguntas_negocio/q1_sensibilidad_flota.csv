@@ -1,0 +1,11 @@
+escenario,vehiculos_dia_red,delta_vehiculos,delta_pct
+Demanda +10%,5285.3,424.8,8.74
+Demanda -10%,4431.7,-428.8,-8.82
+Ocupación objetivo -10% (72%),5332.7,472.2,9.71
+Ocupación objetivo +10% (88%),4469.1,-391.4,-8.05
+Tiempo de ciclo +10%,5307.7,447.2,9.2
+Tiempo de ciclo -10%,4414.1,-446.4,-9.18
+Horas operación -10% (14.4h),5358.6,498.1,10.25
+Horas operación +10% (17.6h),4455.1,-405.4,-8.34
+Capacidad sillas -10% (36),5332.7,472.2,9.71
+Capacidad sillas +10% (44),4469.1,-391.4,-8.05

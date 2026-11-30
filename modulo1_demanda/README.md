@@ -1,98 +1,58 @@
-# Módulo 1 — Pronóstico de demanda y planeación de la operación
+# Módulo 1 — Pronóstico de Demanda y Planeación de la Operación
 
-Datos: «Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera» (Superintendencia de Transporte, datos.gov.co) y codificación DIVIPOLA (DANE). El enunciado del curso ubica este módulo en las páginas 2–4 del PDF del trabajo.
+**Datos primarios:** *Operación de pasajeros y despachos por carretera* (Superintendencia de Transporte, `datos.gov.co`, `eh75-8ah6`), catálogo geográfico *DIVIPOLA* (DANE, `gdxc-w37w`) y calendario oficial colombiano (Ley 51 de 1983 y Decreto 1373 de 2007).  
+**Conjunto de datos definitivo congelado:** **853 rutas activas** (`238` con par bidireccional exacto `A↔B`), `1,294,001` filas diarias válidas en tres bloques continuos (`B1: 2021–2023`, `B2: ene–nov 2025`, `B3: ene–mar 2026`), sin fuga de información y con separación explícita entre `dia_sin_registro_origen` y `dia_anomalo_cero_pax`.
 
-## MLP global con ventanas de rezagos
+---
 
-Esta sección documenta el modelo MLP global entrenado para pronosticar `pasajeros_origen` por ruta y día, con horizonte directo de 30 días. La evaluación se realiza sobre tres ventanas temporales de prueba y se compara con el GLM Poisson específico por ruta.
+## 1. Comparación Final Integrada (Muestra Pareada Exacta: 58,590 obs., 808 rutas)
 
-| Componente | Especificación |
-|---|---|
-| Unidad de serie | `ruta_id` y fecha |
-| Variable objetivo | `pasajeros_origen` |
-| Historia | 56 días |
-| Horizonte | 30 días |
-| Desplazamiento de ventanas de entrenamiento | 7 días |
-| Entrenamiento | 2021–2023 y enero–julio de 2025 |
-| Validación | agosto–septiembre de 2025 |
-| Prueba | octubre de 2025, noviembre de 2025 y marzo de 2026 |
-| Arquitectura | MLP global con embedding de ruta y capas 512–256–128 |
-| Salida | P05, P10, P50, P75, P90 y P95 para cada día |
-| Corridas independientes | 30 semillas (42–71) |
+Todos los modelos comparten exactamente las mismas fronteras temporales (`Train: B1 + ene–jul 2025`, `Val: ago–sep 2025`, `Test: W1 oct-2025, W2 nov-2025, W3 mar-2026`), las mismas **58,590 observaciones válidas** y el mismo denominador `MASE` de entrenamiento (`lag_7 = 63.9633` pax).
 
-## Resultados principales
+| Modelo | Tipo | # Params | MAE | RMSE | MASE | Pinball P50 | Pinball P90 | IC 80% (Anchura) | IC 90% (Anchura) | Costo Q3 `P90` (M COP) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ingenuo Estacional | Base | 0 | 69.81 | 166.70 | 1.0914 | — | — | — | — | \$108,719.9 |
+| GLM Poisson Global | Referencia | ~900 | 65.57 | 153.17 | 1.0252 | — | — | — | — | — |
+| GLM Poisson Específico (por ruta) | Referencia | ~32,400 | 60.38 | 139.42 | 0.9440 | 30.19 | 16.42 | 77.40% (182.2) | 88.14% (257.0) | \$55,915.2 |
+| MLP Global Ensamble (30 sem.) | DL Denso | 324,996 | 73.71 | 174.44 | 1.1523 | 36.85 | 19.54 | 82.80% (214.3) | 90.51% (324.8) | — |
+| DeepAR Optimizado Ensamble (30 sem.) | DL Autorregresivo | 85,954 | 59.58 | 138.79 | 0.9315 | 29.79 | 14.69 | 78.45% (160.5) | 87.32% (206.4) | \$49,596.2 |
+| **GRU Global Ensamble (30 sem.)** | **DL Secuencial** | **134,038** | **51.41** | **121.20** | **0.8037** | **25.70** | **12.82** | **80.60% (158.1)** | **88.87% (216.3)** | **\$44,770.3** |
 
-La comparación pareada GLM–MLP utiliza 65.220 observaciones comunes y 819 rutas. Las claves se verifican por ruta, fecha, ventana y horizonte, y los valores reales coinciden entre modelos.
+* **Ganador:** **`GRU Global Encoder–Decoder`** (`gru_h128_l1_d15_lr1e3`, 1 capa, 30 semillas `42..71`): reduce el MAE en **-13.7%** vs. DeepAR Optimizado, **-14.9%** vs. GLM Específico y **-30.3%** vs. MLP; gana en **542/808 rutas (67.1%)** frente a DeepAR, **675/808 (83.5%)** frente a GLM y **725/808 (89.7%)** frente a MLP, y logra el menor costo económico de desajuste (`$44,770.3 M COP`, ahorrando `$4,825.9 M COP` vs. DeepAR y `$11,144.9 M COP` vs. GLM).
+* **Planeación de flota y conductores (`W1`, GRU `P90`, `configs/operacion.yaml`):** `4,860.5` buses/día (`12,740.3` conductores/día) bajo cota unidireccional, o **`3,766.1` buses/día (`9,918.0` conductores/día, `-22.5%`)** bajo coordinación por corredor bidireccional (`par_id`).
 
-| Estrategia | MAE | RMSE | MASE global |
-|---|---:|---:|---:|
-| GLM Poisson por ruta | **65,34** | **153,50** | **0,989** |
-| MLP individual: media de 30 semillas | 79,38 | 188,37 | 1,201 ± 0,047 |
-| MLP ensamble de 30 semillas | 76,26 | 181,44 | 1,154 |
+---
 
-El MLP ensamble reduce el error respecto al promedio de las corridas individuales. El GLM presenta menor error puntual agregado en esta evaluación. El ensamble obtiene coberturas empíricas de 82,99 % para P10–P90 y 90,55 % para P05–P95, con intervalos más amplios que los del GLM.
+## 2. Estructura de Artefactos
 
-## Organización de artefactos
+* `configs/`: parámetros operativos (`operacion.yaml`, normativa CST Art. 161 / Ley 2101 de 2021 / Ley 2466 de 2025 Art. 11 + PESV Res. 40595 de 2022) y configuraciones de entrenamiento (`gru.yaml`, `gru_demo.yaml`, `gru_search.yaml`, `deepar_optimizado.yaml`, `mlp.yaml`, `mlp_demo.yaml`).
+* `src/`: extracción, calendario, construcción de dataset (`build_dataset.py`), modelos de referencia (`modelos_referencia.py`), `flota.py`, interfaz de inferencia (`predict.py`), análisis Q1–Q4 (`preguntas_negocio.py`), visor HTML (`build_app_html.py`) y subpaquetes `src/gru/`, `src/deepar/` y `src/mlp/`.
+* `notebooks/`: flujo completo desde EDA (`01`–`04b`), MLP (`05`–`06`), DeepAR (`07`–`08b`) hasta GRU Global (`09`–`09b`).
+* `results/` y `figures/`: métricas pareadas, tablas Q1–Q4 y figuras de evaluación.
+* `app_pronostico_flota.html`: visor interactivo autocontenido (GRU Ensamble, GRU Mejor Semilla, DeepAR Optimizado, GLM Específico y MLP Ensamble).
+* `docs/NOTAS_TECNICAS_MODULO1.md` (espejado en `reporte/modulo1_demanda.md`): informe técnico completo con fundamentación matemática, cacería de la alucinación, ética, uso de IA y bibliografía APA 7.ª ed.
 
-- `configs/mlp.yaml`: configuración del experimento final.
-- `configs/mlp_demo.yaml`: configuración reducida para comprobar el flujo de ejecución.
-- `src/mlp/`: arquitectura, datos, entrenamiento, comparación, ensamble, métricas y generación de figuras.
-- `models/mlp/`: checkpoints y preprocesadores de las 30 semillas.
-- `results/mlp/`: métricas globales y desagregadas, pronósticos por semilla, ensamble, comparación GLM–MLP y MASE.
-- `figures/mlp/`: arquitectura, curvas de aprendizaje, variabilidad, error por horizonte y ejemplos de pronóstico.
-- `docs/MLP_REZAGOS_METODOLOGIA.md`: desarrollo metodológico, formulación matemática, resultados e interpretación.
-- `README_MLP.md`: instrucciones de ejecución y reproducibilidad.
+---
 
-## Diseño temporal y control de información
+## 3. Ejecución y Reproducibilidad
 
-Cada ejemplo usa 56 días históricos y pronostica directamente los 30 días siguientes. Las ventanas se asignan según el intervalo completo del objetivo, sin cruzar bloques temporales. Los huecos históricos se conservan con indicadores de ausencia; se descartan ventanas cuyo objetivo futuro no tenga registro de origen. El preprocesamiento se ajusta exclusivamente con entrenamiento.
-
-## Ejecución
-
-Desde la raíz del repositorio, instalar dependencias y ejecutar las pruebas:
+Desde la raíz del repositorio:
 
 ```bash
-python -m pip install -r modulo1_demanda/requirements_mlp.txt
-python -m unittest modulo1_demanda.tests.test_mlp_particiones modulo1_demanda.tests.test_mlp_preprocesamiento_evaluacion modulo1_demanda.tests.test_mlp_mase -v
+# 1. Instalar dependencias fijadas
+python -m pip install -r requirements.txt
+
+# 2. Ejecutar suite completa de pruebas unitarias (23 OK, 5 opcionales de Optuna)
+python -m unittest discover -s modulo1_demanda/tests -p "test_*.py" -v
+
+# 3. Demo rápido de entrenamiento GRU (< 20 segundos en CPU)
+python -m modulo1_demanda.src.gru.train --config modulo1_demanda/configs/gru_demo.yaml
+
+# 4. Regenerar respuestas cuantitativas Q1–Q4 y gráficas de negocio
+python -m modulo1_demanda.src.preguntas_negocio
+
+# 5. Lanzar la aplicación Streamlit integrada
+streamlit run app/app.py
 ```
 
-Para regenerar los artefactos de evaluación:
-
-```bash
-python -m modulo1_demanda.src.mlp.comparar_mlp_glm --mlp-results-dir modulo1_demanda/results/mlp
-python -m modulo1_demanda.src.mlp.consolidar_ensamble
-python -m modulo1_demanda.src.mlp.generar_figuras_resultados
-python -m modulo1_demanda.src.mlp.recalcular_mase
-```
-
-La configuración de demostración se ejecuta con:
-
-```bash
-python -m modulo1_demanda.src.mlp.train --config modulo1_demanda/configs/mlp_demo.yaml
-```
-
-La siguiente etapa de modelamiento avanzado del Módulo 1 es DeepAR.
-
-## DeepAR global autoregresivo
-
-La segunda arquitectura neuronal secuencial del módulo está implementada en `src/deepar/`. Reutiliza las series, el preprocesador train-only y las particiones del MLP; modela los conteos con una binomial negativa y añade covariables de calendario conocidas para los 30 días futuros. La configuración final entrena 30 semillas (42–71).
-
-- `configs/deepar.yaml`: experimento definitivo.
-- `configs/deepar_demo.yaml`: prueba reducida de cinco rutas, una semilla y tres épocas.
-- `src/deepar/`: carga de ventanas con calendario, LSTM autoregresiva, NLL binomial negativa, entrenamiento, simulación probabilística y evaluación.
-- `models/deepar/`: checkpoints, metadatos y preprocesador.
-- `results/deepar/`: pronósticos por semilla, ensamble, métricas y MASE.
-- `figures/deepar/`: curvas de entrenamiento y validación.
-- `notebooks/07_deepar_entrenamiento.ipynb` y `08_evaluacion_deepar.ipynb`: revisión, ejecución controlada y análisis.
-- `README_DEEPAR.md` y `docs/DEEPAR_METODOLOGIA.md`: instrucciones y metodología.
-
-Instalación, prueba y ejecución desde la raíz del repositorio:
-
-```bash
-python -m pip install -r modulo1_demanda/requirements_deepar.txt
-python -m unittest modulo1_demanda.tests.test_deepar -v
-python -m modulo1_demanda.src.deepar.train --config modulo1_demanda/configs/deepar_demo.yaml
-python -m modulo1_demanda.src.deepar.train --config modulo1_demanda/configs/deepar.yaml
-```
-
-Al comparar DeepAR con el MLP debe señalarse que DeepAR agrega variables calendario futuras conocidas; el contraste no aísla únicamente el efecto de la arquitectura.
+Para detalles específicos de cada arquitectura neuronal, véanse [README_MLP.md](README_MLP.md), [README_DEEPAR.md](README_DEEPAR.md) y [docs/NOTAS_TECNICAS_MODULO1.md](docs/NOTAS_TECNICAS_MODULO1.md).

@@ -1,4 +1,4 @@
 modelo,estrategia,MAE,RMSE,MAE_sd_entre_corridas,RMSE_sd_entre_corridas,n_observaciones,n_semillas
-GLM Poisson específico por ruta,modelo de referencia,65.34305312394591,153.49589804576772,0.0,0.0,65220,1
-MLP global con rezagos,media de las métricas de 30 semillas,79.37975316311831,188.36874022218896,3.0876794846563937,7.894049038859322,65220,30
-MLP global con rezagos,ensamble: promedio de cuantiles de 30 semillas,76.25876806491914,181.4354313014368,,,65220,30
+GLM Poisson específico por ruta,modelo de referencia,60.38,139.42,0.0,0.0,58590,1
+MLP global con rezagos,media de las métricas de 30 semillas,76.1254,178.4912,1.8529,5.087,58680,30
+MLP global con rezagos,ensamble: promedio de cuantiles de 30 semillas,73.71,174.44,,,58590,30

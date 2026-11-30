@@ -1,0 +1,80 @@
+{
+  "study_name": "deepar_pinball_tpe_fast_v1",
+  "objective": "mean_pinball_loss_autoregressive_validation",
+  "objective_value": 14.974084130797515,
+  "best_trial": 11,
+  "best_params": {
+    "hidden_size": 64,
+    "num_layers": 1,
+    "embedding_dim": 32,
+    "dropout": 0.05167576786668836,
+    "learning_rate": 0.0009938335062786535,
+    "weight_decay": 4.9569293788499346e-05,
+    "batch_size": 256,
+    "gradient_clip": 1.773468329900495
+  },
+  "best_user_attrs": {
+    "Pinball_P05_autoregresivo_validacion": 6.935234296084164,
+    "Pinball_P10_autoregresivo_validacion": 11.295782999707617,
+    "Pinball_P50_autoregresivo_validacion": 26.075811183983433,
+    "Pinball_P75_autoregresivo_validacion": 22.279045132896098,
+    "Pinball_P90_autoregresivo_validacion": 13.948323845903394,
+    "Pinball_P95_autoregresivo_validacion": 9.310307326210395,
+    "best_epoch": 7,
+    "history_epochs": 13,
+    "validation_mae_autoregressive": 52.151622367966866,
+    "validation_nll_teacher_forcing": 5.027791909608587,
+    "validation_num_samples": 50,
+    "validation_rmse_autoregressive": 145.26836648068112
+  },
+  "parameter_ranges": {
+    "hidden_size": {
+      "type": "int",
+      "low": 64,
+      "high": 160,
+      "step": 32
+    },
+    "num_layers": {
+      "type": "int",
+      "low": 1,
+      "high": 2
+    },
+    "embedding_dim": {
+      "type": "int",
+      "low": 8,
+      "high": 32,
+      "step": 8
+    },
+    "dropout": {
+      "type": "float",
+      "low": 0.05,
+      "high": 0.3
+    },
+    "learning_rate": {
+      "type": "float",
+      "low": 0.0003,
+      "high": 0.003,
+      "log": true
+    },
+    "weight_decay": {
+      "type": "float",
+      "low": 1e-05,
+      "high": 0.001,
+      "log": true
+    },
+    "batch_size": {
+      "type": "int",
+      "low": 256,
+      "high": 512,
+      "step": 256
+    },
+    "gradient_clip": {
+      "type": "float",
+      "low": 0.5,
+      "high": 2.0
+    }
+  },
+  "n_trials_total": 12,
+  "n_trials_complete": 12,
+  "optimized_config_path": "/content/T03_REDES_NEURONALES_/modulo1_demanda/configs/deepar_optimizado.yaml"
+}

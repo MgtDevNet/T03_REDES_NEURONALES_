@@ -79,8 +79,16 @@ def festivos_colombia_anio(anio: int) -> list[dict]:
         (date(anio, 12, 25), "Navidad", "Fijo"),
     ]
 
-    rows = []
+    # Agrupar por fecha para evitar filas duplicadas cuando dos festivos coinciden
+    # (ej. 2025-06-30: Sagrado Corazon de Jesus y San Pedro y San Pablo)
+    por_fecha: dict[date, list[tuple[str, str]]] = {}
     for d, nombre, tipo in sorted(definiciones, key=lambda x: x[0]):
+        por_fecha.setdefault(d, []).append((nombre, tipo))
+
+    rows = []
+    for d, items in sorted(por_fecha.items(), key=lambda x: x[0]):
+        nombres = [n for n, _ in items]
+        tipos = list(dict.fromkeys(t for _, t in items))
         rows.append(
             {
                 "fecha": d.isoformat(),
@@ -88,10 +96,10 @@ def festivos_colombia_anio(anio: int) -> list[dict]:
                 "mes": d.month,
                 "dia_semana_num": d.weekday(),
                 "dia_semana": DIAS_SEMANA_ES[d.weekday()],
-                "festivo_nombre": nombre,
-                "tipo_festivo": tipo,
+                "festivo_nombre": " / ".join(nombres),
+                "tipo_festivo": " / ".join(tipos),
                 "es_lunes_festivo": d.weekday() == 0,
-                "es_semana_santa": nombre in ("Jueves Santo", "Viernes Santo"),
+                "es_semana_santa": any(n in ("Jueves Santo", "Viernes Santo") for n in nombres),
                 "fuente": FUENTE_LEY,
             }
         )

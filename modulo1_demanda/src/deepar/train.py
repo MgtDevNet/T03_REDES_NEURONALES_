@@ -439,7 +439,7 @@ def _construir_ensamble(
         if base is None:
             base = current[KEYS + ["bloque_id", "fecha_origen", "real"]].copy()
             for column in QUANTILE_COLUMNS:
-                sums[column] = current[column].to_numpy(dtype=np.float64)
+                sums[column] = current[column].to_numpy(dtype=np.float64, copy=True)
         else:
             if len(current) != len(base) or not current[KEYS].equals(base[KEYS]):
                 raise ValueError(f"Las claves de {path.name} no coinciden con la primera semilla.")
