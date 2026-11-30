@@ -29,6 +29,7 @@ MODULE_DIR = Path(__file__).resolve().parents[1]
 RUTAS_CSV = MODULE_DIR / "data" / "processed" / "rutas.csv"
 CAL_CSV = MODULE_DIR / "data" / "processed" / "calendario_diario.csv"
 GRU_ENS_CSV = MODULE_DIR / "results" / "gru" / "pronosticos_30d_gru_ensamble.csv"
+DEEPAR_ENS_CSV = MODULE_DIR / "results" / "deepar_optimizado" / "pronosticos_ensamble_deepar_30_semillas.csv"
 GLM_CSV = MODULE_DIR / "results" / "pronosticos_todas_ventanas.csv"
 OUT_RES_DIR = MODULE_DIR / "results" / "preguntas_negocio"
 OUT_FIG_DIR = MODULE_DIR / "figures" / "gru"
@@ -109,17 +110,24 @@ def ejecutar_preguntas_negocio() -> dict:
     cal = pd.read_csv(CAL_CSV)
     gru = pd.read_csv(GRU_ENS_CSV, dtype={"ruta_id": str})
     glm = pd.read_csv(GLM_CSV, dtype={"ruta_id": str})
+    dar = pd.read_csv(DEEPAR_ENS_CSV, dtype={"ruta_id": str}) if DEEPAR_ENS_CSV.exists() else None
 
     KEYS = ["ventana_test", "ruta_id", "fecha", "horizonte"]
-    for df in (gru, glm):
+    for df in (gru, glm) + ((dar,) if dar is not None else ()):
         df["fecha"] = pd.to_datetime(df["fecha"]).dt.strftime("%Y-%m-%d")
         df["horizonte"] = df["horizonte"].astype(int)
 
-    # Interseccion pareada exacta GRU vs GLM (58,590 obs., 808 rutas)
+    # Interseccion pareada exacta GRU vs GLM vs DeepAR (58,590 obs., 808 rutas)
     merged = gru.merge(
         glm[KEYS + ["pred_naive", "p50", "p75", "p90", "p95"]],
         on=KEYS, how="inner", suffixes=("_gru", "_glm"),
-    ).merge(rutas[["ruta_id", "ruta_nombre", "dist_linea_recta_km", "tiene_regreso", "par_id"]], on="ruta_id", how="left")
+    )
+    if dar is not None:
+        dar_sub = dar[KEYS + ["p50", "p75", "p90", "p95"]].rename(
+            columns={"p50": "p50_dar", "p75": "p75_dar", "p90": "p90_dar", "p95": "p95_dar"}
+        )
+        merged = merged.merge(dar_sub, on=KEYS, how="inner")
+    merged = merged.merge(rutas[["ruta_id", "ruta_nombre", "dist_linea_recta_km", "tiene_regreso", "par_id"]], on="ruta_id", how="left")
     merged = merged.merge(cal[["fecha", "es_festivo", "es_puente", "es_receso_octubre", "es_fin_semana"]], on="fecha", how="left")
 
     # Precalcular tiempo de ciclo y vueltas por ruta usando operacion.yaml (una sola lectura)
@@ -217,17 +225,27 @@ def ejecutar_preguntas_negocio() -> dict:
     veh_real = np.ceil(desp_real / merged["vueltas_dia"])
 
     q3_rows = []
-    for mod_name, col in [
+    politicas_q3 = [
         ("Ingenuo Estacional (Puntual)", "pred_naive"),
         ("GLM Específico — P50", "p50_glm"),
         ("GLM Específico — P75", "p75_glm"),
         ("GLM Específico — P90", "p90_glm"),
         ("GLM Específico — P95", "p95_glm"),
+    ]
+    if "p50_dar" in merged.columns:
+        politicas_q3.extend([
+            ("DeepAR Optimizado — P50", "p50_dar"),
+            ("DeepAR Optimizado — P75", "p75_dar"),
+            ("DeepAR Optimizado — P90", "p90_dar"),
+            ("DeepAR Optimizado — P95", "p95_dar"),
+        ])
+    politicas_q3.extend([
         ("GRU Global — P50", "p50_gru"),
         ("GRU Global — P75", "p75_gru"),
         ("GRU Global — P90", "p90_gru"),
         ("GRU Global — P95", "p95_gru"),
-    ]:
+    ])
+    for mod_name, col in politicas_q3:
         desp_plan = np.ceil(merged[col] / cap_ef)
         veh_plan = np.ceil(desp_plan / merged["vueltas_dia"])
         cap_ofertada = desp_plan * cap_ef

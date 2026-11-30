@@ -61,7 +61,7 @@ El diagnóstico exploratorio fundamentó las decisiones de modelado y calendario
 
 ## 3. Protocolo de Evaluación Temporal (Sin Fuga)
 
-Todos los modelos (Ingenuo Estacional, GLM Poisson Global, GLM Poisson Específico, MLP Global y GRU Global) comparten exactamente las mismas fronteras temporales sin solapamiento:
+Todos los modelos (Ingenuo Estacional, GLM Poisson Global, GLM Poisson Específico, MLP Global, DeepAR Optimizado y GRU Global) comparten exactamente las mismas fronteras temporales sin solapamiento:
 
 ```mermaid
 flowchart LR
@@ -161,6 +161,17 @@ flowchart TD
 ![Figura 6. Arquitectura GRU Global Encoder–Decoder con salida cuantílica monótona](figuras/m1_gru_arquitectura.png)  
 *Figura 6. Diagrama arquitectónico de `GRUGlobalCuantiles` (`134,038` parámetros en la configuración ganadora `gru_h128_l1_d15_lr1e3`). Fuente: elaboración propia.*
 
+### 4.5. Red Neuronal 3 — DeepAR Probabilístico Autorregresivo (`src/deepar/model.py`)
+Con el objetivo de contrastar la predicción directa de cuantiles (*multi-horizon Pinball Loss*) frente a un modelo probabilístico paramétrico autorregresivo estándar de la literatura, se implementó **DeepAR** (Salinas et al., 2020) con verosimilitud **Binomial Negativa** (adecuada para conteos sobredispersos de pasajeros diarios):
+$$p(y_{r,t} \mid \mu_{r,t}, \alpha_{r,t}) = \frac{\Gamma\left(y_{r,t} + \alpha_{r,t}^{-1}\right)}{\Gamma(y_{r,t}+1)\,\Gamma(\alpha_{r,t}^{-1})} \left(\frac{1}{1+\alpha_{r,t}\mu_{r,t}}\right)^{\alpha_{r,t}^{-1}} \left(\frac{\alpha_{r,t}\mu_{r,t}}{1+\alpha_{r,t}\mu_{r,t}}\right)^{y_{r,t}}$$
+donde en cada paso temporal $t$ una red LSTM/GRU condicionada por el *embedding* de la ruta, las variables estáticas y las covariables futuras de calendario estima $(\mu_{r,t}, \alpha_{r,t})$ mediante activaciones `softplus`, y durante la inferencia a 30 días realiza **muestreo Monte Carlo autorregresivo** (retroalimentando cada muestra simulada al siguiente paso temporal) para extraer los 6 cuantiles (`P05`–`P95`).
+
+* **Optimización bayesiana (`Optuna TPE`, 12 ensayos en GPU CUDA sobre validación autorregresiva):** la configuración ganadora (`Ensayo #11`, `configs/deepar_optimizado.yaml`) seleccionó **1 sola capa recurrente**, `hidden_size = 64`, `embedding_dim = 32`, `dropout = 0.052`, `lr = 9.94e-4`, `weight_decay = 4.96e-5`, `batch_size = 256` y `grad_clip = 1.77`, totalizando apenas **85,954 parámetros entrenables** (pérdida *Pinball* promedio en validación autorregresiva: `14.97`, `Val MAE = 52.15`). Al igual que en la GRU, Optuna confirmó de forma independiente la superioridad de **1 capa recurrente** sobre arquitecturas de 2 capas (los 3 mejores ensayos usan `num_layers = 1`, `hidden_size = 64`).
+* **Curvas de aprendizaje (30 semillas, `42..71`):** la **Figura 7** muestra la convergencia de la log-verosimilitud negativa (NLL) en entrenamiento y validación del ensamble DeepAR optimizado.
+
+![Figura 7. Curvas de entrenamiento y validación de DeepAR Optimizado (30 semillas)](figuras/m1_deepar_curvas_entrenamiento.png)  
+*Figura 7. Evolución de la pérdida NLL Binomial Negativa en entrenamiento y validación para las 30 semillas de DeepAR Optimizado (`85,954` parámetros). Fuente: elaboración propia.*
+
 ---
 
 ## 5. Desempeño de los Modelos y Optimización
@@ -183,7 +194,7 @@ La **Tabla 2** presenta el desempeño de los modelos de referencia sobre la tota
 
 ### 5.2. Búsqueda de Hiperparámetros de la GRU Global
 
-La **Tabla 3** y la **Figura 7** resumen las 8 arquitecturas evaluadas en validación (`ago–sep 2025`, semilla `42`). Se confirma un hallazgo notable de **parsimonia**: la arquitectura de **1 sola capa GRU** (`hidden = 128`, `134,038` parámetros) superó en pérdida de validación (`0.05234`) y MAE (`49.90`) a configuraciones hasta **9.4× más grandes** (`1,259,678` parámetros), entrenando en un tercio del tiempo.
+La **Tabla 3** y la **Figura 8** resumen las 8 arquitecturas evaluadas en validación (`ago–sep 2025`, semilla `42`). Se confirma un hallazgo notable de **parsimonia**: la arquitectura de **1 sola capa GRU** (`hidden = 128`, `134,038` parámetros) superó en pérdida de validación (`0.05234`) y MAE (`49.90`) a configuraciones hasta **9.4× más grandes** (`1,259,678` parámetros), entrenando en un tercio del tiempo.
 
 **Tabla 3.** *Búsqueda de hiperparámetros de `GRUGlobalCuantiles` en GPU CUDA sobre validación (`ago–sep 2025`, semilla 42).*  
 *Fuente: elaboración propia (`results/gru/busqueda_hiperparametros.csv`).*
@@ -199,32 +210,33 @@ La **Tabla 3** y la **Figura 7** resumen las 8 arquitecturas evaluadas en valida
 | `gru_h64_l1_d10_lr1e3` | 64 | 1 | 0.10 | 0.0010 | 16 | 49,238 | 27 | 0.05303 | 51.05 | 89.71% | 131.3 |
 | `gru_h64_l2_d20_lr1e3` | 64 | 2 | 0.20 | 0.0010 | 16 | 99,158 | 30 | 0.05315 | 50.51 | 88.81% | 150.0 |
 
-![Figura 7. Resultados de la búsqueda de hiperparámetros GRU](figuras/m1_gru_busqueda_hiperparametros.png)  
-*Figura 7. Comparación de pérdida cuantílica en validación, tamaño paramétrico y tiempo de cómputo de las 8 configuraciones GRU evaluadas. Fuente: elaboración propia.*
+![Figura 8. Resultados de la búsqueda de hiperparámetros GRU](figuras/m1_gru_busqueda_hiperparametros.png)  
+*Figura 8. Comparación de pérdida cuantílica en validación, tamaño paramétrico y tiempo de cómputo de las 8 configuraciones GRU evaluadas. Fuente: elaboración propia.*
 
 ### 5.3. Estabilidad entre 30 Semillas (`42..71`)
 
-La **Tabla 4** reporta la variabilidad entre 30 semillas independientes (`58,680` obs. válidas en ventanas de 30 días). La GRU presenta casi **3× menor desviación estándar** entre semillas (`±0.65` vs. `±1.85` del MLP), e incluso su peor semilla individual (`55.92`) supera holgadamente al GLM Específico (`60.38`). La **Figura 8** muestra la convergencia estable de las curvas de entrenamiento y validación de las 30 semillas sin señales de sobreajuste.
+La **Tabla 4** reporta la variabilidad entre 30 semillas independientes (`58,680` obs. válidas en ventanas de 30 días) para los **tres modelos de aprendizaje profundo**. La GRU presenta **3× menor desviación estándar** entre semillas (`±0.65`) que tanto el MLP (`±1.85`) como DeepAR (`±1.95`), e incluso su peor semilla individual (`55.92`) supera holgadamente al GLM Específico (`60.38`) y a la mejor semilla de DeepAR (`57.46`). La **Figura 9** muestra la convergencia estable de las curvas de entrenamiento y validación de las 30 semillas de la GRU.
 
-**Tabla 4.** *Estabilidad entre 30 semillas (`42..71`) de los modelos neuronales sobre el dataset definitivo (`58,680` obs. válidas).*  
-*Fuente: elaboración propia (`results/mlp/metricas_semillas.csv` y `results/gru/metricas_semillas.csv`).*
+**Tabla 4.** *Estabilidad entre 30 semillas (`42..71`) de los tres modelos neuronales sobre el dataset definitivo (`58,680` obs. válidas).*  
+*Fuente: elaboración propia (`results/mlp/metricas_semillas.csv`, `results/deepar_optimizado/metricas_semillas.csv` y `results/gru/metricas_semillas.csv`).*
 
-| Modelo (30 semillas) | # Params | MAE (media ± sd) | MAE [min – max] | RMSE (media ± sd) | Pinball P90 (media ± sd) | IC 80% | IC 90% | Tiempo total |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Modelo (30 semillas) | # Params | MAE (media ± sd) | MAE [min – max] | RMSE (media ± sd) | Pinball P90 (media ± sd) | IC 80% | IC 90% | Entorno |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
 | **MLP Global (reentrenado 853 rutas)** | 324,996 | 76.13 ± 1.85 | [72.08 – 80.31] | 178.49 ± 5.09 | 20.81 ± 0.63 | 80.94 ± 1.07% | 89.16 ± 0.74% | GPU CUDA |
-| **GRU Global (`gru_h128_l1_d15_lr1e3`)** | **134,038** | **54.41 ± 0.65** | **[52.87 – 55.92]** | **126.44 ± 1.58** | **13.76 ± 0.27** | **78.45 ± 0.97%** | **87.36 ± 0.68%** | **103.5 min** (`205s`/sem.) |
+| **DeepAR Optimizado (Optuna TPE)** | **85,954** | 61.36 ± 1.95 | [57.46 – 66.39] | 142.02 ± 4.62 | 15.78 ± 0.95 | 77.31 ± 1.37% | 86.26 ± 1.02% | GPU CUDA |
+| **GRU Global (`gru_h128_l1_d15_lr1e3`)** | 134,038 | **54.41 ± 0.65** | **[52.87 – 55.92]** | **126.44 ± 1.58** | **13.76 ± 0.27** | **78.45 ± 0.97%** | **87.36 ± 0.68%** | GPU CUDA (`103.5 min`) |
 
-![Figura 8. Curvas de entrenamiento y validación de la GRU Global (30 semillas)](figuras/m1_gru_curvas_entrenamiento.png)  
-*Figura 8. Evolución de la pérdida *Pinball* en entrenamiento y validación a lo largo de las épocas para las 30 semillas de `GRUGlobalCuantiles`. Fuente: elaboración propia.*
+![Figura 9. Curvas de entrenamiento y validación de la GRU Global (30 semillas)](figuras/m1_gru_curvas_entrenamiento.png)  
+*Figura 9. Evolución de la pérdida *Pinball* en entrenamiento y validación a lo largo de las épocas para las 30 semillas de `GRUGlobalCuantiles`. Fuente: elaboración propia.*
 
 ---
 
-## 6. Comparación Final Integrada (Muestra Triple Pareada Exacta: 58,590 obs., 808 rutas)
+## 6. Comparación Final Integrada (Muestra Pareada Exacta: 58,590 obs., 808 rutas)
 
-Todas las cifras de las **Tablas 5 y 6** se evaluaron sobre exactamente las mismas **58,590 observaciones válidas** (intersección 1:1 de `Ingenuo`, `GLM`, `MLP reentrenado` y `GRU`, con valores reales idénticos y denominador `MASE` de entrenamiento `lag_7 = 63.9633` pax).
+Todas las cifras de las **Tablas 5 y 6** se evaluaron sobre exactamente las mismas **58,590 observaciones válidas** (intersección 1:1 de `Ingenuo`, `GLM`, `MLP reentrenado`, `DeepAR Optimizado` y `GRU`, con valores reales idénticos y denominador `MASE` de entrenamiento `lag_7 = 63.9633` pax).
 
-**Tabla 5.** *Comparación final integrada de todos los modelos del Módulo 1 sobre la muestra triple pareada exacta (`58,590` obs., `808` rutas).*  
-*Fuente: elaboración propia (`results/gru/comparacion_final_glm_mlp_gru.csv`).*
+**Tabla 5.** *Comparación final integrada de todos los modelos del Módulo 1 sobre la muestra pareada exacta (`58,590` obs., `808` rutas).*  
+*Fuente: elaboración propia (`results/gru/comparacion_final_4modelos_modulo1.csv`).*
 
 | Modelo | Tipo | # Params | MAE | RMSE | MASE | Pinball P50 | Pinball P90 | IC 80% (Anchura) | IC 90% (Anchura) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -232,34 +244,35 @@ Todas las cifras de las **Tablas 5 y 6** se evaluaron sobre exactamente las mism
 | GLM Poisson Global | Referencia | ~900 | 65.57 | 153.17 | 1.0252 | — | — | — | — |
 | GLM Poisson Específico (por ruta) | Referencia | ~32,400 | 60.38 | 139.42 | 0.9440 | 30.19 | 16.42 | 77.40% (182.2) | 88.14% (257.0) |
 | MLP Global Ensamble (30 sem.) | DL Denso | 324,996 | 73.71 | 174.44 | 1.1523 | 36.85 | 19.54 | 82.80% (214.3) | 90.51% (324.8) |
+| DeepAR Optimizado Ensamble (30 sem.) | DL Autorregresivo | 85,954 | 59.58 | 138.79 | 0.9315 | 29.79 | 14.69 | 78.45% (160.5) | 87.32% (206.4) |
 | **GRU Global Ensamble (30 sem.)** | **DL Secuencial** | **134,038** | **51.41** | **121.20** | **0.8037** | **25.70** | **12.82** | **80.60% (158.1)** | **88.87% (216.3)** |
 
-**Tabla 6.** *Desglose por ventana de prueba y bloque de horizonte sobre la muestra triple pareada (`58,590` obs.).*  
-*Fuente: elaboración propia (`results/gru/comparacion_final_glm_mlp_gru.csv`).*
+**Tabla 6.** *Desglose por ventana de prueba y bloque de horizonte sobre la muestra pareada exacta (`58,590` obs.).*  
+*Fuente: elaboración propia (`results/gru/comparacion_final_4modelos_modulo1.csv`).*
 
-| Dimensión | Segmento | GLM Específico (MAE / P90) | MLP Ensamble (MAE / P90) | **GRU Ensamble (MAE / P90 / IC90)** |
-|---|---|---:|---:|---:|
-| **Ventana** | `W1_Oct2025_Receso` | 58.49 / 16.00 | 67.25 / 18.59 | **48.39 / 11.82 / 89.21%** |
-| **Ventana** | `W2_Nov2025_Puentes` | 62.69 / 16.63 | 64.67 / 15.75 | **51.74 / 12.13 / 88.32%** |
-| **Ventana** | `W3_Mar2026_Reciente` | 60.05 / 16.76 | 96.30 / 26.30 | **55.57 / 15.32 / 89.13%** |
-| **Horizonte** | Días 1–7 | 69.54 / 17.55 | 81.78 / 18.95 | **63.50 / 15.52 / 83.41%** |
-| **Horizonte** | Días 8–14 | 60.28 / 17.27 | 79.97 / 22.95 | **49.33 / 12.18 / 90.82%** |
-| **Horizonte** | Días 15–30 | 56.43 / 15.55 | 67.45 / 18.30 | **47.04 / 11.92 / 90.41%** |
+| Dimensión | Segmento | GLM Específico (MAE / P90) | MLP Ensamble (MAE / P90) | DeepAR Opt. (MAE / P90 / IC90) | **GRU Ensamble (MAE / P90 / IC90)** |
+|---|---|---:|---:|---:|---:|
+| **Ventana** | `W1_Oct2025_Receso` | 58.49 / 16.00 | 67.25 / 18.59 | 56.46 / 13.82 / 86.53% | **48.39 / 11.82 / 89.21%** |
+| **Ventana** | `W2_Nov2025_Puentes` | 62.69 / 16.63 | 64.67 / 15.75 | 58.27 / 13.22 / 86.77% | **51.74 / 12.13 / 88.32%** |
+| **Ventana** | `W3_Mar2026_Reciente` | 60.05 / 16.76 | 96.30 / 26.30 | 66.22 / 18.11 / 89.29% | **55.57 / 15.32 / 89.13%** |
+| **Horizonte** | Días 1–7 | 69.54 / 17.55 | 81.78 / 18.95 | 64.94 / **15.25** / 85.89% | **63.50** / 15.52 / 83.41% |
+| **Horizonte** | Días 8–14 | 60.28 / 17.27 | 79.97 / 22.95 | 55.59 / 13.11 / 90.05% | **49.33 / 12.18 / 90.82%** |
+| **Horizonte** | Días 15–30 | 56.43 / 15.55 | 67.45 / 18.30 | 58.99 / 15.14 / 86.75% | **47.04 / 11.92 / 90.41%** |
 
 ### Síntesis de Hallazgos Clave
-1. **Ganador indiscutible (`GRU Global Encoder–Decoder`):** reduce el MAE en **-14.9%** frente al GLM Específico (`51.41` vs. `60.38`), **-30.3%** frente al MLP (`73.71`) y **-26.4%** frente al Ingenuo (`69.81`), logrando `MASE = 0.8037` (**Tabla 5** y **Figura 9**).
-2. **Superioridad operativa en `P90`:** reduce la pérdida *Pinball P90* en **-21.9%** frente al GLM (`12.82` vs. `16.42`) y **-34.4%** frente al MLP (`19.54`), con mejor cobertura (`IC80 = 80.6%`, `IC90 = 88.9%`) y bandas más estrechas (`216.3` vs. `257.0` del GLM y `324.8` del MLP).
-3. **Dominancia a nivel de ruta:** la GRU supera al GLM Específico en **675 de 808 rutas (83.5%)** y al MLP en **725 de 808 rutas (89.7%)**.
-4. **Confirmación del valor de las covariables futuras de calendario:** en `W3_Mar2026_Reciente` (puente de San José y Semana Santa, **Tabla 6** y **Figura 10**), el MLP sin calendario futuro se degrada a `MAE = 96.30`, mientras la GRU mantiene `MAE = 55.57` y `IC90 = 89.13%`, tal como ilustran las trayectorias por ruta de la **Figura 11**.
+1. **Ganador indiscutible (`GRU Global Encoder–Decoder`):** reduce el MAE en **-13.7%** frente a DeepAR Optimizado (`51.41` vs. `59.58`), **-14.9%** frente al GLM Específico (`60.38`), **-30.3%** frente al MLP (`73.71`) y **-26.4%** frente al Ingenuo (`69.81`), logrando `MASE = 0.8037` (**Tabla 5** y **Figura 10**).
+2. **Desempeño sólido de `DeepAR Optimizado` como segundo lugar global:** con apenas `85,954` parámetros, DeepAR supera al GLM Específico en MAE (`59.58` vs. `60.38`), RMSE (`138.79` vs. `139.42`) y Pinball P90 (`14.69` vs. `16.42`, `-10.5%`), ganándole en **559 de 808 rutas (69.2%)** y superando al MLP en **683 de 808 rutas (84.5%)**.
+3. **Evidencia empírica de *exposure bias* autorregresivo vs. predicción directa multi-horizonte (**Tabla 6** y **Figura 11**):** en corto plazo (`Días 1–7`), DeepAR (`MAE = 64.94`, `Pinball P90 = 15.25`) compite casi a la par con la GRU (`MAE = 63.50`, `P90 = 15.52`); sin embargo, al proyectar recursivamente hasta los `Días 15–30`, la acumulación de error autorregresivo degrada a DeepAR (`MAE = 58.99`, por debajo del GLM `56.43`), mientras la GRU Encoder–Decoder (predicción directa sin retroalimentación de errores) alcanza su mejor precisión (`MAE = 47.04`, `IC90 = 90.41%`).
+4. **Dominancia a nivel de ruta y valor del calendario futuro:** la GRU vence a DeepAR en **542 de 808 rutas (67.1%)**, al GLM Específico en **675/808 (83.5%)** y al MLP en **725/808 (89.7%)**. En `W3_Mar2026_Reciente` (puente de San José y Semana Santa, **Figura 12**), el MLP sin calendario futuro colapsa a `MAE = 96.30`, DeepAR sube a `66.22`, y la GRU mantiene `MAE = 55.57` con `IC90 = 89.13%`.
 
-![Figura 9. Diagramas de caja de 30 semillas (MLP vs. GRU vs. GLM)](figuras/m1_comparacion_boxplots_30_semillas.png)  
-*Figura 9. Distribución del MAE y Pinball P90 a través de 30 semillas independientes para MLP y GRU frente al GLM Específico. Fuente: elaboración propia.*
+![Figura 10. Diagramas de caja de 30 semillas (MLP vs. DeepAR vs. GRU vs. GLM)](figuras/m1_comparacion_boxplots_30_semillas.png)  
+*Figura 10. Distribución del MAE y Pinball P90 a través de 30 semillas independientes para MLP, DeepAR Optimizado y GRU frente al GLM Específico. Fuente: elaboración propia.*
 
-![Figura 10. Comparación de MAE por ventana de prueba y bloque de horizonte](figuras/m1_comparacion_ventana_horizonte.png)  
-*Figura 10. Desempeño comparativo de GLM Específico, MLP Ensamble y GRU Ensamble por ventana temporal (`W1`, `W2`, `W3`) y bloque de horizonte (`1–7`, `8–14`, `15–30`). Fuente: elaboración propia.*
+![Figura 11. Comparación de MAE por ventana de prueba y bloque de horizonte](figuras/m1_comparacion_ventana_horizonte.png)  
+*Figura 11. Desempeño comparativo de GLM Específico, MLP Ensamble, DeepAR Optimizado y GRU Ensamble por ventana temporal (`W1`, `W2`, `W3`) y bloque de horizonte (`1–7`, `8–14`, `15–30`). Fuente: elaboración propia.*
 
-![Figura 11. Ejemplos de pronóstico a 30 días en rutas principales](figuras/m1_comparacion_rutas_ejemplo.png)  
-*Figura 11. Pronósticos a 30 días (`P50` e intervalo `IC90`) en corredores de alta demanda durante `W1` y `W3`. Fuente: elaboración propia.*
+![Figura 12. Ejemplos de pronóstico a 30 días en rutas principales](figuras/m1_comparacion_rutas_ejemplo.png)  
+*Figura 12. Pronósticos a 30 días (`P50` e intervalo `IC90` de GRU) frente a DeepAR, GLM y MLP en corredores de alta demanda durante `W1` y `W3`. Fuente: elaboración propia.*
 
 ---
 
@@ -293,30 +306,30 @@ Todos los cálculos siguientes consumen directamente `configs/operacion.yaml` y 
 * **Formulación operativa:**
   $$\text{Despachos}_{r,t} = \left\lceil \frac{\hat{D}_{r,t}}{C \cdot \rho} \right\rceil, \qquad \text{Vueltas/día}_r = \frac{H_{\text{op}}}{T_{\text{ciclo},r}}, \qquad \text{Vehículos}_{r,t} = \left\lceil \frac{\text{Despachos}_{r,t}}{\text{Vueltas/día}_r} \right\rceil$$
   donde $C = 40$ sillas (`BUS`), $\rho = 0.80$ (ocupación objetivo), $H_{\text{op}} = 16\text{ h/día}$ y $T_{\text{ciclo},r} = 2\left(\frac{d_r \cdot 1.35}{55} + 1\right)$ (sin piso artificial en `vueltas_dia`).
-* **Resultado en `W1` (oct 2025, `760` rutas válidas, GRU `P90`, **Figura 12**):**
+* **Resultado en `W1` (oct 2025, `760` rutas válidas, GRU `P90`, **Figura 13**):**
   * **Cota unidireccional (por sentido independiente):** promedio de **`4,860.5` buses/día** (pico de **`6,865` buses**), con costo operativo diario estimado de **`\$4,053.0 M COP/día`**.
   * **Operación coordinada por corredor bidireccional (`par_id`, `dimensionar_corredor()`):** al reutilizar la flota entre los sentidos `A→B` y `B→A` (`max(desp_ida, desp_regreso)` en los `238` pares con regreso), el requerimiento cae a **`3,766.1` buses/día** (pico de **`5,292` buses**), un ahorro estructural de **`-1,094.4` buses/día (-22.5%)**.
-* **Sensibilidad ante ±10% (**Figura 13**):** variar la demanda en ±10% desplaza la flota en **`+8.74% / -8.82%`** (`±425` buses/día). El parámetro operativo más influyente es la **ventana de horas de operación** (`-10%` → **`+10.25%`** buses, `+498` buses/día), seguido de la **ocupación objetivo / capacidad en sillas** (`-10%` → **`+9.71%`** buses) y el **tiempo de ciclo** (`+10%` → **`+9.20%`** buses).
+* **Sensibilidad ante ±10% (**Figura 14**):** variar la demanda en ±10% desplaza la flota en **`+8.74% / -8.82%`** (`±425` buses/día). El parámetro operativo más influyente es la **ventana de horas de operación** (`-10%` → **`+10.25%`** buses, `+498` buses/día), seguido de la **ocupación objetivo / capacidad en sillas** (`-10%` → **`+9.71%`** buses) y el **tiempo de ciclo** (`+10%` → **`+9.20%`** buses).
 
-![Figura 12. Flota y conductores diarios requeridos en W1 (30 días)](figuras/m1_negocio_01_flota_conductores_30d.png)  
-*Figura 12. Requerimiento diario de vehículos y conductores en la ventana `W1` (oct 2025) bajo pronósticos `GRU P50` y `GRU P90`. Fuente: elaboración propia.*
+![Figura 13. Flota y conductores diarios requeridos en W1 (30 días)](figuras/m1_negocio_01_flota_conductores_30d.png)  
+*Figura 13. Requerimiento diario de vehículos y conductores en la ventana `W1` (oct 2025) bajo pronósticos `GRU P50` y `GRU P90`. Fuente: elaboración propia.*
 
-![Figura 13. Análisis de sensibilidad de la flota requerida ante variaciones de ±10%](figuras/m1_negocio_02_sensibilidad_flota.png)  
-*Figura 13. Sensibilidad porcentual de la flota diaria ante cambios de ±10% en demanda, horas de operación, ocupación, capacidad y tiempo de ciclo. Fuente: elaboración propia.*
+![Figura 14. Análisis de sensibilidad de la flota requerida ante variaciones de ±10%](figuras/m1_negocio_02_sensibilidad_flota.png)  
+*Figura 14. Sensibilidad porcentual de la flota diaria ante cambios de ±10% en demanda, horas de operación, ocupación, capacidad y tiempo de ciclo. Fuente: elaboración propia.*
 
 ### Pregunta 2 — Dimensionamiento de conductores y normativa vigente
 * **Formulación:**
   $$\text{Conductores}_{r,t} = \left\lceil \text{Vehículos}_{r,t} \cdot \frac{H_{\text{op}}}{J_{\max}} \cdot \frac{7}{D_{\text{sem}}} \cdot (1 + a) \right\rceil$$
   con $J_{\max} = 8\text{ h/día}$, $D_{\text{sem}} = 6\text{ días/semana}$ y $a = 8\%$ de reserva por vacaciones/incapacidades (**factor total: `2.52` conductores por bus**).
 * **Normativa colombiana aplicable:** **CST Art. 161**, modificado por la **Ley 2101 de 2021** y la **Ley 2466 de 2025 (Art. 11)** (42 h/semana desde julio de 2026; 8 h/día ordinarias; descanso semanal CST Art. 172; vacaciones CST Art. 186), complementado por el **PESV (Resolución 40595 de 2022)** para gestión de fatiga y pausas activas.
-* **Resultado (`W1`, GRU `P90`, **Figura 12**):** **`12,740.3` conductores/día** (pico `17,781`) bajo cota unidireccional, o **`9,918.0` conductores/día** (pico `13,864`) bajo coordinación por corredor bidireccional (`-22.2%`).
+* **Resultado (`W1`, GRU `P90`, **Figura 13**):** **`12,740.3` conductores/día** (pico `17,781`) bajo cota unidireccional, o **`9,918.0` conductores/día** (pico `13,864`) bajo coordinación por corredor bidireccional (`-22.2%`).
 
-### Pregunta 3 — Valor económico del pronóstico (GRU Global vs. GLM Específico e Ingenuo)
+### Pregunta 3 — Valor económico del pronóstico (GRU Global vs. DeepAR Optimizado, GLM Específico e Ingenuo)
 
-La **Tabla 7** y la **Figura 14** evalúan el costo total de desajuste sobre las **58,590 observaciones válidas de prueba** con los costos de `configs/operacion.yaml` (`\$45,000 COP` por pasajero sin atender y `\$480,000 COP` por vehículo-día ocioso).
+La **Tabla 7** y la **Figura 15** evalúan el costo total de desajuste sobre las **58,590 observaciones válidas de prueba** con los costos de `configs/operacion.yaml` (`\$45,000 COP` por pasajero sin atender y `\$480,000 COP` por vehículo-día ocioso).
 
-**Tabla 7.** *Valor económico del pronóstico y selección óptima de cuantil sobre la muestra triple pareada (`58,590` obs.).*  
-*Fuente: elaboración propia (`results/preguntas_negocio/q3_valor_pronostico_cop.csv`).*
+**Tabla 7.** *Valor económico del pronóstico y selección óptima de cuantil sobre la muestra pareada exacta (`58,590` obs.).*  
+*Fuente: elaboración propia (`results/preguntas_negocio/q3_valor_pronostico_gru_vs_glm.csv`).*
 
 | Política de planeación | Pax sin atender | % Demanda no atendida | Vehículos-día sobrantes | Costo no atendidos (M COP) | Costo ociosos (M COP) | **Costo total desajuste (M COP)** |
 |---|---:|---:|---:|---:|---:|---:|
@@ -324,15 +337,19 @@ La **Tabla 7** y la **Figura 14** evalúan el costo total de desajuste sobre las
 | GLM Específico — P50 | 1,650,202 | 9.30% | 24,395 | \$74,259.1 | \$11,709.6 | **\$85,968.7** |
 | GLM Específico — P90 | 338,805 | 1.91% | 84,727 | \$15,246.2 | \$40,669.0 | **\$55,915.2** |
 | GLM Específico — P95 | 180,651 | 1.02% | 119,034 | \$8,129.3 | \$57,136.3 | **\$65,265.6** |
+| DeepAR Optimizado — P50 | 2,109,671 | 11.89% | 14,927 | \$94,935.2 | \$7,165.0 | **\$102,100.2** |
+| DeepAR Optimizado — P75 | 968,413 | 5.46% | 34,836 | \$43,578.6 | \$16,721.3 | **\$60,299.9** |
+| DeepAR Optimizado — P90 | 403,269 | 2.27% | 65,519 | \$18,147.1 | \$31,449.1 | **\$49,596.2** |
+| DeepAR Optimizado — P95 | 229,482 | 1.29% | 88,681 | \$10,326.7 | \$42,566.9 | **\$52,893.6** |
 | GRU Global — P50 | 1,370,773 | 7.73% | 19,106 | \$61,684.8 | \$9,170.9 | **\$70,855.7** |
 | GRU Global — P75 | 569,668 | 3.21% | 41,014 | \$25,635.1 | \$19,686.7 | **\$45,321.8** |
 | **GRU Global — P90 (Óptimo)** | **230,202** | **1.30%** | **71,690** | **\$10,359.1** | **\$34,411.2** | **\$44,770.3** |
 | GRU Global — P95 | 126,663 | 0.71% | 95,878 | \$5,699.8 | \$46,021.4 | **\$51,721.3** |
 
-* **Conclusión operativa:** **sí conviene dimensionar con el cuantil `P90`** debido a la fuerte asimetría de costos (`\$45k/pax` × 32 sillas = `\$1.44 M COP` de pérdida por bus faltante vs. `\$480k COP` por bus ocioso, relación 3:1). Además, **la GRU Global justifica ampliamente su complejidad**: `GRU P90` ahorra **`\$11,144.9 M COP` (-19.9%)** frente al mejor modelo de referencia (`GLM P90`) y **`\$63,949.6 M COP` (-58.8%)** frente al Ingenuo Estacional, reduciendo simultáneamente **32.1% los pasajeros sin atender** y **15.4% los vehículos ociosos**.
+* **Conclusión operativa:** **sí conviene dimensionar con el cuantil `P90`** debido a la fuerte asimetría de costos (`\$45k/pax` × 32 sillas = `\$1.44 M COP` de pérdida por bus faltante vs. `\$480k COP` por bus ocioso, relación 3:1). Aunque `DeepAR P90` ya mejora al GLM (`\$49,596.2 M COP`, ahorro de `\$6,319.0 M COP`, `-11.3%`), **`GRU Global P90` sigue siendo el óptimo económico absoluto (`\$44,770.3 M COP`)**, ahorrando **`\$4,825.9 M COP` (-9.7%)** frente a `DeepAR P90`, **`\$11,144.9 M COP` (-19.9%)** frente a `GLM P90` y **`\$63,949.6 M COP` (-58.8%)** frente al Ingenuo Estacional.
 
-![Figura 14. Costo total de desajuste económico en millones de COP por política](figuras/m1_negocio_03_valor_pronostico_cop.png)  
-*Figura 14. Descomposición del costo de desajuste (pasajeros no atendidos vs. flota ociosa) en millones de COP por modelo y cuantil operativo. Fuente: elaboración propia.*
+![Figura 15. Costo total de desajuste económico en millones de COP por política](figuras/m1_negocio_03_valor_pronostico_cop.png)  
+*Figura 15. Descomposición del costo de desajuste (pasajeros no atendidos vs. flota ociosa) en millones de COP por modelo y cuantil operativo. Fuente: elaboración propia.*
 
 ### Pregunta 4 — Temporada alta vs. semana normal y estrategia de flota
 
@@ -384,5 +401,6 @@ Durante el desarrollo del Módulo 1 se utilizaron asistentes de IA generativa co
 * Ministerio de Educación Nacional de Colombia. (2007). *Decreto 1373 de 2007: Por el cual se establece una semana de receso estudiantil*. Diario Oficial.
 * Ministerio de Transporte de Colombia. (2014). *Resolución 1223 de 2014: Por la cual se establecen los requisitos del curso básico obligatorio de capacitación para los conductores de vehículos de carga que transportan mercancías peligrosas*.
 * Ministerio de Transporte de Colombia. (2022). *Resolución 40595 de 2022: Por la cual se adopta la metodología para el diseño, implementación y verificación de los Planes Estratégicos de Seguridad Vial (PESV)*.
+* Salinas, D., Flunkert, V., Gasthaus, J., & Januschowski, T. (2020). DeepAR: Probabilistic forecasting with autoregressive recurrent networks. *International Journal of Forecasting*, 36(3), 1181–1191. https://doi.org/10.1016/j.ijforecast.2019.07.001
 * Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., & Salakhutdinov, R. (2014). Dropout: A simple way to prevent neural networks from overfitting. *Journal of Machine Learning Research*, 15(56), 1929–1958.
 * Superintendencia de Transporte de Colombia. (2026). *Operación de pasajeros y despachos por carretera* [Conjunto de datos `eh75-8ah6`]. Datos Abiertos Colombia. https://www.datos.gov.co/
