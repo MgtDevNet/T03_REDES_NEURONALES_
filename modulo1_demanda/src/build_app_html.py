@@ -26,8 +26,9 @@ PRON_CSV = MODULE_DIR / "results" / "pronosticos_30d.csv"
 GRU_ENS_CSV = MODULE_DIR / "results" / "gru" / "pronosticos_30d_gru_ensamble.csv"
 GRU_META_JSON = MODULE_DIR / "models" / "gru" / "metadata.json"
 GRU_SEM_CSV = MODULE_DIR / "results" / "gru" / "metricas_semillas.csv"
+DEEPAR_ENS_CSV = MODULE_DIR / "results" / "deepar_optimizado" / "pronosticos_ensamble_deepar_30_semillas.csv"
 MLP_ENS_CSV = MODULE_DIR / "results" / "mlp" / "pronosticos_30d_mlp_ensamble.csv"
-COMP_PAREADA_CSV = MODULE_DIR / "results" / "gru" / "comparacion_pareada_glm_mlp_gru.csv"
+COMP_PAREADA_CSV = MODULE_DIR / "results" / "gru" / "comparacion_final_4modelos_modulo1.csv"
 MET_REF_CSV = MODULE_DIR / "results" / "metricas_referencia.csv"
 MET_RUTA_CSV = MODULE_DIR / "results" / "metricas_por_ruta.csv"
 OUT_HTML = MODULE_DIR / "app_pronostico_flota.html"
@@ -544,11 +545,12 @@ const elAusent = document.getElementById("ausentismoRange");
   document.getElementById("modelNote").innerHTML = `
     <b>GRU Global Optimizado (Ensamble 30 sem.):</b> MAE ${fmt(m.maeGruEns, 2)} · MASE ${fmt(m.maseGruEns, 2)} · IC90 ${fmt(m.cob90GruEns, 1)}% (134k params)<br/>
     <b>GRU Mejor Semilla (#${m.bestSeedGru}):</b> MAE ${fmt(m.maeGruBest, 2)} · IC90 ${fmt(m.cob90GruBest, 1)}%<br/>
+    <b>DeepAR Optimizado (30 sem.):</b> MAE ${fmt(m.maeDeepar, 2)} · MASE ${fmt(m.maseDeepar, 2)} · IC90 ${fmt(m.cob90Deepar, 1)}% (86k params)<br/>
     <b>GLM Específico:</b> MAE ${fmt(m.maeGlm, 2)} · MASE ${fmt(m.maseGlm, 2)} · <b>MLP Ensamble:</b> MAE ${fmt(m.maeMlp, 2)}
   `;
 })();
 
-document.getElementById("badgeTotalRutas").textContent = `${APP_DATA.routes.length} rutas · 4 modelos · 3 ventanas`;
+document.getElementById("badgeTotalRutas").textContent = `${APP_DATA.routes.length} rutas · ${APP_DATA.models.length} modelos · 3 ventanas`;
 
 function fmt(n, dec = 0) {
   return Number(n).toLocaleString("es-CO", {
@@ -1133,6 +1135,7 @@ def compilar_app_html(out_path: Path | str = OUT_HTML) -> Path:
 
     pron_gru_ens = pd.read_csv(GRU_ENS_CSV, dtype={"ruta_id": str}) if GRU_ENS_CSV.exists() else pd.DataFrame()
     pron_gru_best = pd.read_csv(gru_best_csv, dtype={"ruta_id": str}) if gru_best_csv.exists() else pd.DataFrame()
+    pron_deepar_ens = pd.read_csv(DEEPAR_ENS_CSV, dtype={"ruta_id": str}) if DEEPAR_ENS_CSV.exists() else pd.DataFrame()
     pron_mlp_ens = pd.read_csv(MLP_ENS_CSV, dtype={"ruta_id": str}) if MLP_ENS_CSV.exists() else pd.DataFrame()
 
     rutas = rutas.merge(
@@ -1179,6 +1182,9 @@ def compilar_app_html(out_path: Path | str = OUT_HTML) -> Path:
     if not pron_gru_best.empty:
         forecasts_by_model["gru_best"] = _empaquetar_modelo(pron_gru_best, ventanas_ordenadas)
         models_payload.append({"id": "gru_best", "short": f"GRU Optimizado (Semilla #{best_seed_gru})", "label": f"GRU Global Optimizado — Mejor semilla (#{best_seed_gru}, gru_global.pt)"})
+    if not pron_deepar_ens.empty:
+        forecasts_by_model["deepar_ens"] = _empaquetar_modelo(pron_deepar_ens, ventanas_ordenadas)
+        models_payload.append({"id": "deepar_ens", "short": "DeepAR Optimizado (Ensamble 30 sem.)", "label": "DeepAR Optimizado (Optuna TPE) — Ensamble 30 semillas"})
     models_payload.append({"id": "glm_esp", "short": "GLM Poisson Específico", "label": "GLM Poisson Específico (por ruta · referencia)"})
     if not pron_mlp_ens.empty:
         forecasts_by_model["mlp_ens"] = _empaquetar_modelo(pron_mlp_ens, ventanas_ordenadas)
@@ -1241,6 +1247,9 @@ def compilar_app_html(out_path: Path | str = OUT_HTML) -> Path:
         "cob90GruEns": float(comp.loc["GRU Global Ensamble (30 sem.)", "IC90_pct"]) if "GRU Global Ensamble (30 sem.)" in comp.index else 88.9,
         "maeGruBest": float(s_row["MAE"]) if s_row is not None else 55.92,
         "cob90GruBest": float(s_row["Cobertura_IC90_pct"]) if s_row is not None else 88.3,
+        "maeDeepar": float(comp.loc["DeepAR Optimizado Ensamble (30 sem.)", "MAE"]) if "DeepAR Optimizado Ensamble (30 sem.)" in comp.index else 59.58,
+        "maseDeepar": float(comp.loc["DeepAR Optimizado Ensamble (30 sem.)", "MASE"]) if "DeepAR Optimizado Ensamble (30 sem.)" in comp.index else 0.93,
+        "cob90Deepar": float(comp.loc["DeepAR Optimizado Ensamble (30 sem.)", "IC90_pct"]) if "DeepAR Optimizado Ensamble (30 sem.)" in comp.index else 87.3,
         "maeGlm": float(comp.loc["GLM Poisson Específico (por ruta)", "MAE"]) if "GLM Poisson Específico (por ruta)" in comp.index else float(glob.loc["GLM_Poisson_Especifico_PorRuta", "MAE"]),
         "maseGlm": float(comp.loc["GLM Poisson Específico (por ruta)", "MASE"]) if "GLM Poisson Específico (por ruta)" in comp.index else float(glob.loc["GLM_Poisson_Especifico_PorRuta", "MASE"]),
         "maeMlp": float(comp.loc["MLP Global Ensamble (30 sem.)", "MAE"]) if "MLP Global Ensamble (30 sem.)" in comp.index else 73.71,
