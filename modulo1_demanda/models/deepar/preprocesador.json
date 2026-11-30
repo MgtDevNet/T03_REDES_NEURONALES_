@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "history_features": [
+    "pasajeros_origen",
+    "pasajeros_transito",
+    "dia_sin_registro_origen",
+    "dia_sin_registro_transito"
+  ],
+  "static_features": [
+    "dist_linea_recta_km"
+  ],
+  "history_mean": [
+    4.773248880082175,
+    1.146664015513785,
+    0.0,
+    0.0
+  ],
+  "history_scale": [
+    1.4002403754806465,
+    1.9889401109432667,
+    1.0,
+    1.0
+  ],
+  "static_mean": [
+    4.435835348910065
+  ],
+  "static_scale": [
+    1.0741698595564928
+  ],
+  "target_log1p_mean": 4.879886562682031,
+  "target_log1p_scale": 1.277697101451961,
+  "ajustado_con": "train",
+  "n_ventanas_train": 116137
+}

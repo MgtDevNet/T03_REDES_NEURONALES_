@@ -1,0 +1,93 @@
+{
+  "modelo": "DeepAR global",
+  "objetivo": "pasajeros_origen",
+  "history_features": [
+    "pasajeros_origen",
+    "pasajeros_transito",
+    "dia_sin_registro_origen",
+    "dia_sin_registro_transito"
+  ],
+  "static_features": [
+    "dist_linea_recta_km"
+  ],
+  "calendar_features": [
+    "sin_dia_semana",
+    "cos_dia_semana",
+    "sin_dia_anio",
+    "cos_dia_anio",
+    "es_fin_semana",
+    "es_festivo",
+    "es_lunes_festivo",
+    "es_vispera_festivo",
+    "es_puente",
+    "es_semana_santa",
+    "es_receso_octubre",
+    "es_temporada_fin_anio",
+    "es_temporada_mitad_anio"
+  ],
+  "route_map": {
+    "05001_05615": 0,
+    "50001_11001": 1,
+    "63001_63401": 2,
+    "66001_63001": 3,
+    "66001_66682": 4,
+    "__UNK__": 5
+  },
+  "window_size": 56,
+  "horizon": 30,
+  "quantiles": [
+    0.05,
+    0.1,
+    0.5,
+    0.75,
+    0.9,
+    0.95
+  ],
+  "loss": "negative_binomial_nll",
+  "distribution": "NegativeBinomial(mu, theta), Var(Y)=mu+mu^2/theta",
+  "forecast_samples_per_seed": 100,
+  "validation_autoregressive_samples": 20,
+  "validation_autoregressive_seed_offset": 100000,
+  "temporal_split": {
+    "train_periods": [
+      {
+        "name": "B1_2021_2023",
+        "start": "2021-01-01",
+        "end": "2023-12-31"
+      },
+      {
+        "name": "B2_2025_ene_jul",
+        "start": "2025-01-01",
+        "end": "2025-07-31"
+      }
+    ],
+    "validation": {
+      "name": "validacion_ago_sep_2025",
+      "start": "2025-08-01",
+      "end": "2025-09-30"
+    },
+    "test_windows": [
+      {
+        "name": "W1_Oct2025_Receso",
+        "origin": "2025-09-30",
+        "start": "2025-10-01",
+        "end": "2025-10-30"
+      },
+      {
+        "name": "W2_Nov2025_Puentes",
+        "origin": "2025-10-30",
+        "start": "2025-10-31",
+        "end": "2025-11-29"
+      },
+      {
+        "name": "W3_Mar2026_Reciente",
+        "origin": "2026-02-28",
+        "start": "2026-03-01",
+        "end": "2026-03-30"
+      }
+    ]
+  },
+  "calendar_known_in_advance": true,
+  "configuracion": "C:\\Users\\Usuario\\Desktop\\T03_REDES_NEURONALES_\\modulo1_demanda\\configs\\deepar_demo.yaml",
+  "target_history_channel_uses_target_log1p_scaler": true
+}

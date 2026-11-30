@@ -1,0 +1,84 @@
+seed: 42
+device: auto
+threads: 2
+window_size: 56
+horizon: 30
+window_stride: 7
+target: pasajeros_origen
+history_features:
+- pasajeros_origen
+- pasajeros_transito
+- dia_sin_registro_origen
+- dia_sin_registro_transito
+static_features:
+- dist_linea_recta_km
+calendar_path: data/processed/calendario_diario.csv
+calendar_features:
+- sin_dia_semana
+- cos_dia_semana
+- sin_dia_anio
+- cos_dia_anio
+- es_fin_semana
+- es_festivo
+- es_lunes_festivo
+- es_vispera_festivo
+- es_puente
+- es_semana_santa
+- es_receso_octubre
+- es_temporada_fin_anio
+- es_temporada_mitad_anio
+hidden_size: 64
+num_layers: 2
+embedding_dim: 16
+dropout: 0.15
+initial_dispersion: 10.0
+optimizer: adamw
+loss: negative_binomial_nll
+learning_rate: 0.001
+weight_decay: 0.0001
+batch_size: 256
+forecast_batch_size: 64
+epochs: 100
+patience: 12
+min_delta: 0.0001
+gradient_clip: 1.0
+num_workers: 0
+pin_memory: false
+final_seeds: 30
+num_samples: 500
+quantiles:
+- 0.05
+- 0.1
+- 0.5
+- 0.75
+- 0.9
+- 0.95
+output:
+  model_dir: models/deepar
+  results_dir: results/deepar
+  figures_dir: figures/deepar
+temporal_split:
+  train_periods:
+  - name: B1_2021_2023
+    start: '2021-01-01'
+    end: '2023-12-31'
+  - name: B2_2025_ene_jul
+    start: '2025-01-01'
+    end: '2025-07-31'
+  validation:
+    name: validacion_ago_sep_2025
+    start: '2025-08-01'
+    end: '2025-09-30'
+  test_windows:
+  - name: W1_Oct2025_Receso
+    origin: '2025-09-30'
+    start: '2025-10-01'
+    end: '2025-10-30'
+  - name: W2_Nov2025_Puentes
+    origin: '2025-10-30'
+    start: '2025-10-31'
+    end: '2025-11-29'
+  - name: W3_Mar2026_Reciente
+    origin: '2026-02-28'
+    start: '2026-03-01'
+    end: '2026-03-30'
