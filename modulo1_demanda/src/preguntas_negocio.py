@@ -119,11 +119,18 @@ def ejecutar_preguntas_negocio() -> dict:
     merged = gru.merge(
         glm[KEYS + ["pred_naive", "p50", "p75", "p90", "p95"]],
         on=KEYS, how="inner", suffixes=("_gru", "_glm"),
-    ).merge(rutas[["ruta_id", "ruta_nombre", "dist_linea_recta_km", "tiene_regreso"]], on="ruta_id", how="left")
+    ).merge(rutas[["ruta_id", "ruta_nombre", "dist_linea_recta_km", "tiene_regreso", "par_id"]], on="ruta_id", how="left")
     merged = merged.merge(cal[["fecha", "es_festivo", "es_puente", "es_receso_octubre", "es_fin_semana"]], on="fecha", how="left")
 
-    # Precalcular tiempo de ciclo y vueltas por ruta usando operacion.yaml
-    merged["tiempo_ciclo_h"] = merged["dist_linea_recta_km"].map(lambda d: estimar_tiempo_ciclo_horas(float(d)))
+    # Precalcular tiempo de ciclo y vueltas por ruta usando operacion.yaml (una sola lectura)
+    sinu = float(cfg["operacion"]["factor_sinuosidad_vial"])
+    vel = float(cfg["operacion"]["velocidad_comercial_kmh"])
+    t_term = float(cfg["operacion"]["tiempo_terminal_horas"])
+    ciclo_por_ruta = {
+        str(r.ruta_id): estimar_tiempo_ciclo_horas(float(r.dist_linea_recta_km), sinu, vel, t_term)
+        for r in rutas.itertuples(index=False)
+    }
+    merged["tiempo_ciclo_h"] = merged["ruta_id"].map(ciclo_por_ruta)
     cap_sillas = float(cfg["vehiculos"]["BUS"]["capacidad_sillas"])
     ocup_def = float(cfg["operacion"]["ocupacion_objetivo"])
     cap_ef = cap_sillas * ocup_def
@@ -158,6 +165,19 @@ def ejecutar_preguntas_negocio() -> dict:
         conductores=("cond_p90", "sum"),
         costo_op_mcop=("costo_op_cop", lambda s: s.sum() / 1e6),
     ).reset_index()
+
+    # Calculo consolidado por corredor (par_id): en pares bidireccionales, despachos_ciclo = max(Ida, Regreso)
+    w_q1_corr = (
+        w_q1.groupby(["fecha", "par_id"], as_index=False)
+        .agg(desp_ciclo=("desp_p90", "max"), vueltas_dia=("vueltas_dia", "first"))
+    )
+    w_q1_corr["veh_corr"] = np.ceil(w_q1_corr["desp_ciclo"] / w_q1_corr["vueltas_dia"]).astype(int)
+    w_q1_corr["cond_corr"] = np.ceil(w_q1_corr["veh_corr"] * turnos_bus * factor_reserva).astype(int)
+    q1_corr_diario = w_q1_corr.groupby("fecha", as_index=False).agg(
+        vehiculos_corredor=("veh_corr", "sum"),
+        conductores_corredor=("cond_corr", "sum"),
+    )
+    q1_diario = q1_diario.merge(q1_corr_diario, on="fecha", how="left")
     q1_diario.to_csv(OUT_RES_DIR / "q1_q2_dimensionamiento_30d.csv", index=False, encoding="utf-8")
 
     # Sensibilidad Q1: +/-10% demanda y +/-10% en cada parámetro operativo
@@ -332,7 +352,13 @@ def ejecutar_preguntas_negocio() -> dict:
     plt.close(fig)
 
     print("=== Q1/Q2 RESUMEN DIARIO W1 (GRU P90) ===")
-    print(f"Base flota red ({int(q1_diario['rutas'].iloc[0])} rutas): {q1_diario['vehiculos'].mean():,.1f} buses/dia (pico {int(q1_diario['vehiculos'].max())}) | {q1_diario['conductores'].mean():,.1f} cond/dia (pico {int(q1_diario['conductores'].max())}) | ${q1_diario['costo_op_mcop'].mean():,.1f} M COP/dia")
+    print(
+        f"Base flota red ({int(q1_diario['rutas'].iloc[0])} rutas) | "
+        f"Unidireccional: {q1_diario['vehiculos'].mean():,.1f} buses/dia (pico {int(q1_diario['vehiculos'].max())}), "
+        f"{q1_diario['conductores'].mean():,.1f} cond/dia | "
+        f"Coordinado por corredor (par_id): {q1_diario['vehiculos_corredor'].mean():,.1f} buses/dia "
+        f"(pico {int(q1_diario['vehiculos_corredor'].max())}), {q1_diario['conductores_corredor'].mean():,.1f} cond/dia"
+    )
     print("\n=== Q1 SENSIBILIDAD (+/-10%) ===")
     print(sens_df.to_string(index=False))
     print("\n=== Q3 VALOR DEL PRONOSTICO (58,590 OBS.) ===")

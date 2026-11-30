@@ -90,7 +90,7 @@ def predecir(
         sub_r = gru_df[gru_df["ruta_id"] == rid].sort_values("fecha")
         if not sub_r.empty:
             cand = sub_r[sub_r["fecha"] >= f_ini].head(h)
-            if len(cand) >= min(h, 1):
+            if not cand.empty and cand["fecha"].iloc[0] == f_ini:
                 sub = cand.copy()
 
     # 2. Respaldo automático con GLM Específico si la ruta tuvo ventana incompleta en GRU
@@ -100,13 +100,16 @@ def predecir(
             sub_r = glm_df[glm_df["ruta_id"] == rid].sort_values("fecha")
             if not sub_r.empty:
                 cand = sub_r[sub_r["fecha"] >= f_ini].head(h)
-                if cand.empty:
-                    cand = sub_r.tail(h)
-                sub = cand.copy()
-                modelo_usado = str(sub["modelo"].iloc[0]) if "modelo" in sub.columns else "GLM_Poisson_Especifico_PorRuta"
+                if not cand.empty and cand["fecha"].iloc[0] == f_ini:
+                    sub = cand.copy()
+                    modelo_usado = str(sub["modelo"].iloc[0]) if "modelo" in sub.columns else "GLM_Poisson_Especifico_PorRuta"
 
     if sub.empty:
-        raise ValueError(f"No se encontraron pronósticos para la ruta '{rid}' desde '{f_ini}'.")
+        ventanas_str = ", ".join(f"{k} ({v[0]})" for k, v in VENTANAS_ETIQUETAS.items())
+        raise ValueError(
+            f"No existen pronósticos precalculados para la ruta '{rid}' iniciando exactamente en '{f_ini}'. "
+            f"Ventanas disponibles: {ventanas_str}."
+        )
 
     out = sub[["fecha", "p05", "p10", "p50", "p75", "p90", "p95"]].copy()
     out["real"] = sub["real"].to_numpy() if "real" in sub.columns else float("nan")
