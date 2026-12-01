@@ -17,7 +17,7 @@ if str(RAIZ) not in sys.path:
 ENLACES = {
     "Aplicación web": "https://travesia-t03.streamlit.app",
     "Repositorio": "https://github.com/MgtDevNet/T03_REDES_NEURONALES_",
-    "Reporte técnico": None,
+    "Reporte técnico": "https://mgtdevnet.github.io/T03_REDES_NEURONALES_/",
     "Video promocional": None,
     "Videos de contribución individual": None,
 }
