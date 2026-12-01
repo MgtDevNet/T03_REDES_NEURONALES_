@@ -1,0 +1,26 @@
+{
+  "trial": 9,
+  "val_f1_macro": 0.6482979451690101,
+  "params": {
+    "lr": 0.001104501098048278,
+    "weight_decay": 3.031696664921146e-06,
+    "optimizer": "adamw",
+    "dropout": 0.0768318585069935,
+    "aug": "strong",
+    "label_smoothing": 0.14324998922708287,
+    "class_weights": false,
+    "batch_size": 64,
+    "patience": 4,
+    "seed": 42,
+    "size": 128,
+    "epochs": 20,
+    "arch": "scratch",
+    "width": 16,
+    "depth": 4
+  },
+  "configuraciones_probadas": 10,
+  "completas": 7,
+  "podadas": 3,
+  "segundos_esta_corrida": 2469.8,
+  "segundos_todos_los_trials": 2406.0
+}

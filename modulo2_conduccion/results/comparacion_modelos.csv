@@ -1,0 +1,4 @@
+modelo,arquitectura,val_f1_macro,test_accuracy,test_f1_macro,test_f1_media_semillas,test_f1_std_semillas,parametros_entrenables,latencia_p95_ms,tamano_mb,mejor_por_validacion
+regresion_logistica,mobilenet_v3_small congelada,0.6518889070615553,0.6609938733832539,0.6739531199531468,,,2885,,,False
+scratch,scratch,0.6223822981364423,0.640571817562968,0.6467805698755742,0.6255222174112067,0.1392274649492867,294645,18.1,1.14,False
+transfer,mobilenet_v3_small,0.7153989549719386,0.7610619469026548,0.7602266646088702,0.7452202754581123,0.013169684715922924,1522981,12.1,5.94,True

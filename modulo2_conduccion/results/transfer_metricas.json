@@ -1,0 +1,167 @@
+{
+  "modelo": "transfer",
+  "arquitectura": "mobilenet_v3_small",
+  "params": {
+    "lr": 0.0002934152756500071,
+    "weight_decay": 1.6529856983237873e-06,
+    "optimizer": "adamw",
+    "dropout": 0.03252579649263976,
+    "aug": "strong",
+    "label_smoothing": 0.12125960221746916,
+    "class_weights": false,
+    "batch_size": 64,
+    "patience": 4,
+    "seed": 0,
+    "size": 224,
+    "epochs": 8,
+    "arch": "mobilenet_v3_small",
+    "backbone_mult": 0.09780337016659407
+  },
+  "accuracy": 0.7610619469026548,
+  "f1_macro": 0.7602266646088702,
+  "validacion": {
+    "accuracy": 0.7172701949860725,
+    "f1_macro": 0.7159578354363303
+  },
+  "por_clase": {
+    "safe_driving": {
+      "precision": 0.7533783783783784,
+      "recall": 0.6636904761904762,
+      "f1-score": 0.7056962025316456,
+      "support": 336.0
+    },
+    "turning": {
+      "precision": 0.8697318007662835,
+      "recall": 0.8631178707224335,
+      "f1-score": 0.8664122137404581,
+      "support": 263.0
+    },
+    "texting_phone": {
+      "precision": 0.8903225806451613,
+      "recall": 0.8313253012048193,
+      "f1-score": 0.8598130841121495,
+      "support": 332.0
+    },
+    "talking_phone": {
+      "precision": 0.8992805755395683,
+      "recall": 0.8278145695364238,
+      "f1-score": 0.8620689655172413,
+      "support": 302.0
+    },
+    "other_activities": {
+      "precision": 0.4382716049382716,
+      "recall": 0.6016949152542372,
+      "f1-score": 0.5071428571428571,
+      "support": 236.0
+    },
+    "accuracy": 0.7610619469026548,
+    "macro avg": {
+      "precision": 0.7701969880535325,
+      "recall": 0.7575286265816781,
+      "f1-score": 0.7602266646088702,
+      "support": 1469.0
+    },
+    "weighted avg": {
+      "precision": 0.7845313329402609,
+      "recall": 0.7610619469026548,
+      "f1-score": 0.7695499129077795,
+      "support": 1469.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      223,
+      4,
+      1,
+      0,
+      108
+    ],
+    [
+      5,
+      227,
+      2,
+      2,
+      27
+    ],
+    [
+      17,
+      15,
+      276,
+      0,
+      24
+    ],
+    [
+      8,
+      0,
+      21,
+      250,
+      23
+    ],
+    [
+      43,
+      15,
+      10,
+      26,
+      142
+    ]
+  ],
+  "parametros_entrenables": 1522981,
+  "latencia_cpu": {
+    "p50_ms": 9.242097000026206,
+    "p95_ms": 12.090695849940403,
+    "hilos": 1
+  },
+  "tamano_archivo_mb": 5.94,
+  "semillas": {
+    "semillas": 10,
+    "semilla_guardada": 0,
+    "mejor_semilla_test": 4,
+    "peor_semilla_test": 6,
+    "val_accuracy": {
+      "media": 0.7143454038997215,
+      "std": 0.017139032282572665,
+      "min": 0.6782729805013927,
+      "max": 0.7395543175487466
+    },
+    "val_f1_macro": {
+      "media": 0.7153989549719386,
+      "std": 0.01633293215886872,
+      "min": 0.6834717006578158,
+      "max": 0.7412760742906259
+    },
+    "test_accuracy": {
+      "media": 0.7466984343090537,
+      "std": 0.016583040934317915,
+      "min": 0.7066031313818925,
+      "max": 0.765146358066712
+    },
+    "test_f1_macro": {
+      "media": 0.7452202754581123,
+      "std": 0.013169684715922924,
+      "min": 0.7159327725125296,
+      "max": 0.7614264664847061
+    }
+  },
+  "alertas": {
+    "umbral_elegido_en_validacion": 0.41,
+    "prueba_umbral_elegido": {
+      "umbral": 0.41,
+      "falsas_alarmas": 226,
+      "no_detectadas": 36,
+      "falsas_alarmas_x1000": 153.8,
+      "no_detectadas_x1000": 24.5,
+      "sensibilidad_alerta": 0.9586,
+      "precision_alerta": 0.7868
+    },
+    "prueba_umbral_0_5": {
+      "umbral": 0.5,
+      "falsas_alarmas": 143,
+      "no_detectadas": 78,
+      "falsas_alarmas_x1000": 97.3,
+      "no_detectadas_x1000": 53.1,
+      "sensibilidad_alerta": 0.9103,
+      "precision_alerta": 0.8471
+    }
+  },
+  "gradcam_correlacion_con_pesos_aleatorios": -0.14172656385330948
+}

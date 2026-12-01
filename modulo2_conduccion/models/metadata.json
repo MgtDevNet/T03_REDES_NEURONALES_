@@ -1,0 +1,56 @@
+{
+  "clases": [
+    "safe_driving",
+    "turning",
+    "texting_phone",
+    "talking_phone",
+    "other_activities"
+  ],
+  "tamano_entrada": [
+    224,
+    224
+  ],
+  "redimension_lado_corto": 256,
+  "normalizacion": {
+    "media": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "capa_gradcam": "features.12",
+  "framework": "pytorch",
+  "archivo": "transfer.pt",
+  "arquitectura": "mobilenet_v3_small",
+  "params": {
+    "lr": 0.0002934152756500071,
+    "weight_decay": 1.6529856983237873e-06,
+    "optimizer": "adamw",
+    "dropout": 0.03252579649263976,
+    "aug": "strong",
+    "label_smoothing": 0.12125960221746916,
+    "class_weights": false,
+    "batch_size": 64,
+    "patience": 4,
+    "seed": 0,
+    "size": 224,
+    "epochs": 8,
+    "arch": "mobilenet_v3_small",
+    "backbone_mult": 0.09780337016659407
+  },
+  "tamano_archivo_mb": 5.94,
+  "parametros_entrenables": 1522981,
+  "metricas_prueba": {
+    "exactitud": 0.7610619469026548,
+    "f1_macro": 0.7602266646088702
+  },
+  "referencia": {
+    "archivo": "baseline.joblib",
+    "metadata": "baseline_metadata.json"
+  }
+}

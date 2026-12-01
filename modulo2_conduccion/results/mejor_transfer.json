@@ -1,0 +1,25 @@
+{
+  "trial": 2,
+  "val_f1_macro": 0.7192914040637423,
+  "params": {
+    "lr": 0.0002934152756500071,
+    "weight_decay": 1.6529856983237873e-06,
+    "optimizer": "adamw",
+    "dropout": 0.03252579649263976,
+    "aug": "strong",
+    "label_smoothing": 0.12125960221746916,
+    "class_weights": false,
+    "batch_size": 64,
+    "patience": 4,
+    "seed": 42,
+    "size": 224,
+    "epochs": 8,
+    "arch": "mobilenet_v3_small",
+    "backbone_mult": 0.09780337016659407
+  },
+  "configuraciones_probadas": 8,
+  "completas": 7,
+  "podadas": 1,
+  "segundos_esta_corrida": 2607.9,
+  "segundos_todos_los_trials": 2585.2
+}

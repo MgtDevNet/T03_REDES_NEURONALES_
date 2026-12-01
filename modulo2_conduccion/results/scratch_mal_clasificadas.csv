@@ -1,0 +1,11 @@
+path,real,predicha,confianza,explicacion
+Multi-Class Driver Behavior Image Dataset/safe_driving/img_97519.jpg,safe_driving,other_activities,0.847,
+Multi-Class Driver Behavior Image Dataset/safe_driving/img_77169.jpg,safe_driving,other_activities,0.801,
+Multi-Class Driver Behavior Image Dataset/turning/img_86270.jpg,turning,other_activities,0.886,
+Multi-Class Driver Behavior Image Dataset/turning/img_75150.jpg,turning,other_activities,0.861,
+Multi-Class Driver Behavior Image Dataset/texting_phone/img_25020.jpg,texting_phone,safe_driving,0.779,
+Multi-Class Driver Behavior Image Dataset/texting_phone/img_28955.jpg,texting_phone,safe_driving,0.747,
+Multi-Class Driver Behavior Image Dataset/talking_phone/img_26056.jpg,talking_phone,other_activities,0.966,
+Multi-Class Driver Behavior Image Dataset/talking_phone/img_31001.jpg,talking_phone,other_activities,0.934,
+Multi-Class Driver Behavior Image Dataset/other_activities/img_17990.jpg,other_activities,texting_phone,0.958,
+Multi-Class Driver Behavior Image Dataset/other_activities/img_20035.jpg,other_activities,texting_phone,0.885,

@@ -1,0 +1,28 @@
+# Generado por evaluate_cnn.py. La justificación se edita en cnn.yaml (alert.justificacion).
+modelo: transfer
+clases_con_alerta:
+- texting_phone
+- talking_phone
+- other_activities
+clases_sin_alerta:
+- safe_driving
+- turning
+justificacion: 'Conducir con seguridad y girar son parte normal de la conducción: al girar el conductor
+  mira hacia los lados porque la maniobra lo exige, y alertar ahí generaría falsas alarmas constantes
+  que harían que los conductores ignoraran el sistema. Escribir o hablar por teléfono y las otras actividades
+  (beber, voltearse hacia atrás, somnolencia) quitan la vista, las manos o la atención de la vía, por
+  eso disparan la alerta.'
+puntaje: suma de las probabilidades de las clases con alerta
+costo_no_detectada: 3
+costo_falsa_alarma: 1
+umbral_recomendado: 0.41
+criterio: umbral que minimiza costo_no_detectada × no detectadas + costo_falsa_alarma × falsas alarmas
+  en VALIDACIÓN; resultados reportados en PRUEBA
+prueba_con_umbral_recomendado:
+  umbral: 0.41
+  falsas_alarmas: 226
+  no_detectadas: 36
+  falsas_alarmas_x1000: 153.8
+  no_detectadas_x1000: 24.5
+  sensibilidad_alerta: 0.9586
+  precision_alerta: 0.7868

@@ -1,0 +1,50 @@
+{
+  "modelo": "scratch",
+  "params": {
+    "lr": 0.001104501098048278,
+    "weight_decay": 3.031696664921146e-06,
+    "optimizer": "adamw",
+    "dropout": 0.0768318585069935,
+    "aug": "strong",
+    "label_smoothing": 0.14324998922708287,
+    "class_weights": false,
+    "batch_size": 64,
+    "patience": 4,
+    "seed": 42,
+    "size": 128,
+    "epochs": 20,
+    "arch": "scratch",
+    "width": 16,
+    "depth": 4
+  },
+  "semillas": 10,
+  "semilla_guardada": 2,
+  "parametros_entrenables": 294645,
+  "segundos_total": 4013.0,
+  "mejor_semilla_test": 6,
+  "peor_semilla_test": 5,
+  "val_accuracy": {
+    "media": 0.6293871866295265,
+    "std": 0.09917297369255676,
+    "min": 0.36768802228412256,
+    "max": 0.7172701949860725
+  },
+  "val_f1_macro": {
+    "media": 0.6223822981364423,
+    "std": 0.12406350388994843,
+    "min": 0.29218568245894205,
+    "max": 0.7097387399700092
+  },
+  "test_accuracy": {
+    "media": 0.6281143635125936,
+    "std": 0.11354162857916812,
+    "min": 0.31041524846834584,
+    "max": 0.718856364874064
+  },
+  "test_f1_macro": {
+    "media": 0.6255222174112067,
+    "std": 0.1392274649492867,
+    "min": 0.23515477974105553,
+    "max": 0.7202423496840853
+  }
+}
