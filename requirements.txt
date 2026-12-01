@@ -1,15 +1,24 @@
-# Dependencias reproducibles con versiones fijas — Trabajo 3 (Redes Neuronales)
-numpy==2.4.6
-pandas==3.1.0
+# Entorno único del Trabajo 3 (Python 3.12). Probado el 2026-12-01 en un clon limpio:
+# pruebas del módulo 1, demos de los tres módulos, app (app/probar_app.py) y blog (reporte/construir.py).
+# PyTorch se instala en su versión para CPU desde el índice oficial de PyTorch.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.8.0
+torchvision==0.23.0
+numpy==2.3.5
+pandas==3.1.1
 polars==1.43.2
-pyarrow==17.0.0
-scikit-learn==1.9.1
-scipy==1.13.1
-joblib==1.5.2
+pyarrow==26.0.1
+scipy==1.17.0
+scikit-learn==1.8.0
+statsmodels==0.14.6
+joblib==1.5.3
+threadpoolctl==3.6.0
+optuna==5.1.0
+Pillow==13.0.0
 PyYAML==6.0.3
-matplotlib==3.9.2
-torch==2.5.1
+matplotlib==3.10.8
+plotly==6.5.0
 requests==2.32.5
-pytest==9.0.2
 streamlit==1.66.1
-pypandoc_binary==1.17  # Pandoc 3.9 para construir el reporte (reporte/construir.py)
+pytest==9.0.2
+pypandoc_binary==1.17
