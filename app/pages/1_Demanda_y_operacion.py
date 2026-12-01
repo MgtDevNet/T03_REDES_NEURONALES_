@@ -1,6 +1,6 @@
 """Módulo 1: pronóstico de demanda y planeación de la operación.
 
-Integra `modulo1_demanda/src/predict.py` (GRU Global Ensamble — 30 semillas) con
+Integra `modulo1_demanda/src/predict.py` (inferencia PyTorch en vivo con la GRU guardada) con
 `modulo1_demanda/src/flota.py` y `modulo1_demanda/configs/operacion.yaml`.
 """
 from __future__ import annotations
@@ -58,9 +58,15 @@ with st.sidebar:
         index=default_idx,
         format_func=lambda rid: etiquetas_ruta[rid],
     )
+    ventanas_ruta = (
+        mod1.ventanas_disponibles_para_ruta(ruta_id)
+        if hasattr(mod1, "ventanas_disponibles_para_ruta")
+        else ventanas
+    )
+    opciones_ventana = list(ventanas_ruta.keys()) if ventanas_ruta else list(ventanas.keys())
     ventana_id = st.selectbox(
         "Ventana de evaluación (30 días)",
-        options=list(ventanas.keys()),
+        options=opciones_ventana,
         format_func=lambda w: ventanas[w][1],
     )
     fecha_inicio = ventanas[ventana_id][0]
@@ -110,9 +116,19 @@ with st.sidebar:
         disabled=not bool(ruta_info["tiene_regreso"]),
     )
 
-# Obtener pronóstico
-pron_df = mod1.predecir(ruta_id=ruta_id, fecha_inicio=fecha_inicio, horizonte=30)
+# Obtener pronóstico en vivo
+try:
+    pron_df = mod1.predecir(ruta_id=ruta_id, fecha_inicio=fecha_inicio, horizonte=30)
+except ValueError as exc:
+    st.warning(
+        f"No es posible generar pronóstico para la ruta `{ruta_id}` en la ventana seleccionada "
+        f"({ventanas[ventana_id][1]}): {exc}"
+    )
+    creditos(["terminal"])
+    st.stop()
+
 modelo_usado = str(pron_df["modelo"].iloc[0])
+info_modelo = mod1.info_modelo_activo() if hasattr(mod1, "info_modelo_activo") else None
 
 params_op = {
     "clase_vehiculo": clase_veh,
@@ -138,10 +154,16 @@ else:
     flota_df = dimensionar(pron_df[cuantil], params=params_op)
 
 # Encabezado de ruta y KPIs
+nota_modelo = ""
+if info_modelo and not info_modelo.get("es_ensamble", False) and modelo_usado.startswith("GRU_Global"):
+    nota_modelo = (
+        " · *Inferencia en vivo con `gru_global.pt` (mejor semilla en validación, semilla 61, MAE = 55.92; "
+        "el informe reporta el ensamble de 30 semillas, MAE = 51.41).*"
+    )
 st.caption(
     f"**Ruta:** {ruta_info['ruta_nombre']} (`{ruta_id}`) · **Distancia:** {ruta_info['dist_linea_recta_km']:.1f} km · "
     f"**Modelo activo:** `{modelo_usado}` · **Modo flota:** "
-    f"{'Corredor Ida + Regreso' if modo_corredor else 'Unidireccional (ciclo simétrico)'}"
+    f"{'Corredor Ida + Regreso' if modo_corredor else 'Unidireccional (ciclo simétrico)'}{nota_modelo}"
 )
 
 k1, k2, k3, k4, k5 = st.columns(5)
@@ -171,7 +193,7 @@ with col_g1:
     ax.grid(True, alpha=0.25)
     ax.legend(fontsize=8, loc="upper right")
     fig.tight_layout()
-    st.pyplot(fig, use_container_width=True)
+    st.pyplot(fig, width="stretch")
     plt.close(fig)
 
 with col_g2:
@@ -187,7 +209,7 @@ with col_g2:
     ax2.grid(True, axis="y", alpha=0.25)
     ax2.legend(fontsize=8.5)
     fig2.tight_layout()
-    st.pyplot(fig2, use_container_width=True)
+    st.pyplot(fig2, width="stretch")
     plt.close(fig2)
 
 # Tabla descargable
@@ -199,7 +221,7 @@ tabla = pd.concat(
     axis=1,
 )
 with st.expander("Ver programación operativa diaria y descargar CSV", expanded=False):
-    st.dataframe(tabla, use_container_width=True, hide_index=True)
+    st.dataframe(tabla, width="stretch", hide_index=True)
     st.download_button(
         "Descargar programación en CSV",
         data=tabla.to_csv(index=False).encode("utf-8"),
