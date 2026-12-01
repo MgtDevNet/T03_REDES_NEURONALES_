@@ -35,9 +35,10 @@ GLM_PRON_CSV = MODULE_DIR / "results" / "pronosticos_30d.csv"
 COMP_CSV = MODULE_DIR / "results" / "gru" / "comparacion_pareada_glm_mlp_gru.csv"
 
 VENTANAS_ETIQUETAS: dict[str, tuple[str, str]] = {
-    "W3_Mar2026_Reciente": ("2026-03-01", "Marzo 2026 (Operación reciente)"),
-    "W2_Nov2025_Puentes": ("2025-10-31", "Oct–Nov 2025 (Puentes festivos)"),
-    "W1_Oct2025_Receso": ("2025-10-01", "Octubre 2025 (Receso escolar)"),
+    "F1_Abr2026_Futuro": ("2026-03-31", "Pronóstico futuro: 31 mar – 29 abr 2026 (fuera de muestra)"),
+    "W3_Mar2026_Reciente": ("2026-03-01", "Evaluación: Marzo 2026 (Operación reciente)"),
+    "W2_Nov2025_Puentes": ("2025-10-31", "Evaluación: Oct–Nov 2025 (Puentes festivos)"),
+    "W1_Oct2025_Receso": ("2025-10-01", "Evaluación: Octubre 2025 (Receso escolar)"),
 }
 
 _FECHA_A_VENTANA: dict[str, str] = {v[0]: k for k, v in VENTANAS_ETIQUETAS.items()}
@@ -355,7 +356,7 @@ def predecir(
 
 
 def ventanas_disponibles_para_ruta(ruta_id: str) -> dict[str, tuple[str, str]]:
-    """Filtra las ventanas de evaluación donde `predecir(ruta_id, ...)` tiene historia válida."""
+    """Filtra las ventanas de evaluación y pronóstico futuro donde `predecir(ruta_id, ...)` tiene historia válida."""
     rid = str(ruta_id).strip()
     bundle = _cargar_bundle_gru()
     disponibles: dict[str, tuple[str, str]] = {}
@@ -367,3 +368,24 @@ def ventanas_disponibles_para_ruta(ruta_id: str) -> dict[str, tuple[str, str]]:
             if not _respaldo_glm(rid, f_ini, 30).empty:
                 disponibles[wid] = (f_ini, etiqueta)
     return disponibles
+
+
+def obtener_historia_reciente(ruta_id: str, fecha_inicio: str, dias: int = 14) -> pd.DataFrame:
+    """Devuelve los últimos `dias` observados válidos previos a `fecha_inicio` para contextualizar el gráfico."""
+    rid = str(ruta_id).strip()
+    series_map = _cargar_series_por_ruta()
+    if rid not in series_map:
+        return pd.DataFrame(columns=["fecha", "pasajeros_origen"])
+    f_ini_dt = pd.Timestamp(fecha_inicio).normalize()
+    hist_dates = pd.date_range(end=f_ini_dt - pd.Timedelta(days=1), periods=max(1, int(dias)), freq="D")
+    grp = series_map[rid].reindex(hist_dates)
+    valido = (
+        grp["dia_sin_registro_origen"].fillna(1).eq(0)
+        & grp["dia_anomalo_cero_pax"].fillna(0).eq(0)
+        & grp["pasajeros_origen"].notna()
+    )
+    out = pd.DataFrame({
+        "fecha": hist_dates.strftime("%Y-%m-%d"),
+        "pasajeros_origen": np.where(valido.to_numpy(), grp["pasajeros_origen"].to_numpy(dtype=np.float64), np.nan),
+    })
+    return out.dropna(subset=["pasajeros_origen"]).reset_index(drop=True)
