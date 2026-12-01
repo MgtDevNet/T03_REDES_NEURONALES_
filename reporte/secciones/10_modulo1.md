@@ -1,6 +1,27 @@
 # Módulo 1: pronóstico de demanda y planeación de la operación
 
-> **Pendiente (módulo 1):** caso de uso (quién usa el pronóstico, para qué decisión, con cuánta anticipación y con qué información), número de registros y de variables del conjunto original, y significado de las variables según el diccionario de datos.
+## Caso de uso y descripción del conjunto original
+
+El pronóstico de demanda está dirigido a los **equipos de planeación operativa y gerencia de flota** de empresas de transporte intermunicipal de pasajeros por carretera en Colombia (así como a administradores de terminales). Su propósito es respaldar decisiones tácticas de **programación de despachos diarios, dimensionamiento de flota propia frente a arrendamiento en picos, asignación de cuadros de turnos de conductores y presupuestación de costos** con una anticipación de **30 días calendario**. Este horizonte permite negociar convenios de flota adicional antes de puentes y temporadas escolares, publicar turnos cumpliendo la jornada laboral vigente y anticipar caídas o repuntes de ocupación. En cada origen de pronóstico, el sistema utiliza únicamente información estrictamente disponible hasta el día anterior: el historial diario de abordajes (`ORIGEN` y `TRANSITO`) de los últimos 56 días, la distancia geodésica entre municipios y el calendario determinista de festivos, puentes y temporadas.
+
+El archivo original descargado del portal de datos abiertos (`data/raw/operacion_pasajeros.parquet`) contiene **49,202,812 registros** y **10 variables** por despacho horario en terminales habilitadas; la @tbl-m1-diccionario resume su significado según el diccionario oficial [@supertransporte2026].
+
+Tabla: Diccionario de variables del conjunto original de operación de pasajeros (49,202,812 registros) {#tbl-m1-diccionario}
+
+| Variable | Tipo | Significado operativo |
+|---|---|---|
+| `terminal` | Texto | Terminal de transporte terrestre donde se registra el despacho. |
+| `clase_vehiculo` | Texto | Tipología del vehículo despachado (`BUS`, `BUSETA`, `MICROBUS`, camioneta, etc.). |
+| `nivel_servicio` | Texto | Categoría comercial del servicio (básico, preferencial, lujo, etc.). |
+| `municipio_origen_ruta` | Texto | Código DIVIPOLA y nombre del municipio de origen de la ruta. |
+| `municipio_destino_ruta` | Texto | Código DIVIPOLA y nombre del municipio de destino de la ruta. |
+| `fecha_despacho` | Fecha | Día calendario del despacho (`YYYY-MM-DD`). |
+| `hora_despacho` | Texto | Hora registrada de salida del vehículo desde la terminal. |
+| `tipo_despacho` | Texto | Clasificación del despacho: `ORIGEN` (inicio de ruta en terminal) o `TRANSITO` (paso intermedio). |
+| `despachos` | Entero | Número de vehículos despachados en el registro. |
+| `pasajeros` | Entero | Número de pasajeros abordados en ese despacho (variable agregada a demanda diaria `pasajeros_origen`). |
+
+Nota. Esquema verificado directamente sobre `data/raw/operacion_pasajeros.parquet`. Elaboración propia a partir del diccionario de datos de la Superintendencia de Transporte [-@supertransporte2026].
 
 ## Fuentes de datos
 
@@ -33,22 +54,26 @@ Nota. Elaboración propia a partir de `src/build_dataset.py` y de los datos de l
 
 El diagnóstico exploratorio fundamentó las decisiones de modelado y de calendario:
 
-* La @fig-m1-cobertura muestra la cobertura mensual del registro histórico y confirma el hueco estructural de 2024 que obligó a segmentar el conjunto en tres bloques continuos (`B1`, `B2`, `B3`).
+* La @fig-m1-cobertura muestra la cobertura mensual del registro histórico y confirma el hueco estructural de 2024 que obligó a segmentar el conjunto en tres bloques continuos (`B1`, `B2`, `B3`), mientras que la @fig-m1-series ilustra la dinámica diaria de demanda en corredores representativos de distinto volumen.
 * La @fig-m1-hipotesis valida empíricamente las hipótesis de calendario: los fines de semana, festivos, vísperas, puentes festivos y temporadas altas (receso escolar y Semana Santa) inducen saltos sistemáticos de demanda que justifican incorporar covariables deterministas futuras.
-* La @fig-m1-stl presenta la descomposición STL de la ruta representativa Bogotá–Cali, y la @fig-m1-acf confirma mediante ACF y PACF (hasta 42 días) una fuerte periodicidad semanal (rezagos 7, 14, 21 y 28) que sustenta la ventana histórica de 56 días (8 semanas).
+* La @fig-m1-stl presenta la descomposición MSTL de la ruta representativa Bogotá–Cali con **estacionalidad semanal (7 días) y anual (365 días)** —donde se distinguen los ciclos de fin de semana y los repuntes de diciembre–enero y Semana Santa—, y la @fig-m1-acf confirma mediante ACF y PACF (hasta 42 días) la fuerte periodicidad semanal (rezagos 7, 14, 21 y 28) que sustenta la ventana histórica de 56 días (8 semanas).
 * Finalmente, la @fig-m1-pareto evidencia la concentración del error acumulado en las rutas de mayor volumen, lo que motivó la auditoría de anomalías DIVIPOLA y el enfoque de modelos globales capaces de compartir información entre rutas.
 
 ![Cobertura mensual de registros y hueco estructural de 2024](figuras/m1_eda_01_cobertura_mensual.png){#fig-m1-cobertura}
 
 Nota. Cobertura mensual de despachos `ORIGEN` y delimitación de los bloques continuos (`B1`, `B2`, `B3`). Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
 
+![Series diarias de demanda de las rutas representativas analizadas](figuras/m1_eda_06_series_rutas.png){#fig-m1-series}
+
+Nota. Evolución diaria de pasajeros `ORIGEN` en corredores representativos de alta y media demanda. Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
+
 ![Validación empírica de las hipótesis de calendario](figuras/m1_eda_07_hipotesis_demanda.png){#fig-m1-hipotesis}
 
 Nota. Efecto de fines de semana, festivos, puentes y temporadas en la demanda diaria de pasajeros. Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
 
-![Descomposición STL de la serie Bogotá–Cali](figuras/m1_eda_08_descomposicion_stl_bog_cali.png){#fig-m1-stl}
+![Descomposición MSTL semanal y anual de la serie Bogotá–Cali](figuras/m1_eda_08_descomposicion_stl_bog_cali.png){#fig-m1-stl}
 
-Nota. Descomposición estacional y de tendencia (STL) de los pasajeros diarios en el corredor Bogotá–Cali. Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
+Nota. Descomposición múltiple (MSTL) en tendencia, estacionalidad semanal (7 días), estacionalidad anual (365 días) y residuo para los pasajeros diarios en el corredor Bogotá–Cali (2021–2023). Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
 
 ![Funciones de autocorrelación ACF y PACF](figuras/m1_eda_09_acf_pacf.png){#fig-m1-acf}
 
@@ -57,8 +82,6 @@ Nota. Autocorrelación (ACF) y autocorrelación parcial (PACF) hasta 42 días; l
 ![Diagnóstico de Pareto del error acumulado por ruta](figuras/m1_diag_01_top20_error_acumulado.png){#fig-m1-pareto}
 
 Nota. Las 20 rutas con mayor contribución al error absoluto acumulado, base del diagnóstico de calidad y de anomalías. Elaboración propia.
-
-> **Pendiente (módulo 1):** el enunciado pide «series de demanda de las rutas analizadas» como figura mínima y la descomposición con estacionalidad semanal **y anual**; verificar que la @fig-m1-stl muestre ambas.
 
 ## Protocolo de evaluación temporal (sin fuga)
 
@@ -81,7 +104,7 @@ Nota. Elaboración propia.
 
 Las métricas (MAE, RMSE, MASE, pérdida cuantílica y cobertura de los intervalos al 80 % y 90 %) se calculan exclusivamente sobre días con reporte válido (`dia_sin_registro_origen == 0` y `dia_anomalo_cero_pax == 0`). En los modelos neuronales basados en ventanas (MLP y GRU) se descarta cualquier ventana cuyo horizonte futuro de 30 días contenga al menos un día sin reporte válido.
 
-> **Pendiente (módulo 1):** el enunciado pide evaluación con **origen rodante**; explicar si las tres ventanas `W1`–`W3` cumplen ese papel.
+**Evaluación con origen rodante:** las tres ventanas de prueba (`W1`, `W2` y `W3`) implementan un esquema de **origen rodante discreto con múltiples orígenes temporales** ($t_1 = \text{2025-09-30}$, $t_2 = \text{2025-10-30}$ y $t_3 = \text{2026-02-28}$) sin solapamiento entre horizontes. En cada origen $t_k$, cada modelo recibe únicamente los 56 días históricos previos y el calendario futuro conocido para proyectar $h = 1,\dots,30$ días con los parámetros ya congelados tras entrenamiento y validación. El número de orígenes se restringe a tres cortes limpios debido a las discontinuidades estructurales del registro (el hueco de 2024 y el corte de diciembre de 2025), seleccionando orígenes que ponen a prueba tres regímenes operativos distintos: receso escolar (`W1`), puentes festivos (`W2`) y operación reciente con Semana Santa (`W3`).
 
 ## Modelos y fundamentación matemática
 
@@ -107,18 +130,21 @@ $$\log \mathbb{E}[y_{r,t+h} \mid \mathbf{x}_{r,t+h}] = \beta_0 + \mathbf{w}^\top
 
 Modelo global que aprende representaciones compartidas entre las 853 rutas con una ventana histórica fija de $W = 56$ días y entrega directamente los 6 cuantiles (P05, P10, P50, P75, P90, P95) de los 30 días futuros. La @fig-m1-mlp muestra su arquitectura: la historia aplanada ($56 \times 4 = 224$ valores), la distancia y un *embedding* de 16 dimensiones de la ruta entran a tres capas densas (512, 256 y 128 unidades, ReLU y *dropout* de 0.20); la salida lineal ($6 \times 30$) se vuelve monótona por construcción ($q_0$ libre, $q_k = q_{k-1} + \text{softplus}(\Delta_k)$).
 
-![Arquitectura del MLP global con rezagos](modulo1_demanda/figures/mlp/arquitectura_detallada.png){#fig-m1-mlp}
+![Arquitectura del MLP global con rezagos (853 rutas, 324,996 parámetros)](figuras/m1_mlp_arquitectura.png){#fig-m1-mlp}
 
-Nota. Elaboración propia (`src/mlp/model.py`).
+Nota. Conteo exacto sobre el universo congelado de 853 rutas (`embedding` de 16 dimensiones + capas densas 512–256–128 + salida cuantílica de 180 valores). Elaboración propia (`src/mlp/model.py`).
 
-> **Pendiente (módulo 1):** la @fig-m1-mlp dice **324.852** parámetros y el texto **324,996**; la diferencia (144 = 9 rutas × 16) sugiere que la figura es anterior a la depuración a 853 rutas. Regenerarla.
-
-* **Función de pérdida:** pérdida cuantílica (*pinball*) [@koenker1978] sobre el objetivo estandarizado `log1p`:
-  $$\mathcal{L}_{\text{pinball}}(y, \hat{q}_\tau) = \max\big(\tau(y - \hat{q}_\tau),\; (\tau - 1)(y - \hat{q}_\tau)\big)$$
-* **Parámetros entrenables:** 324,996 (reentrenado con 30 semillas sobre el universo congelado de 853 rutas).
+* **Justificación de la pérdida por naturaleza de conteo y derivación probabilística:** la variable objetivo `pasajeros_origen` es un **conteo entero no negativo** ($y \in \mathbb{Z}_{\ge 0}$) fuertemente asimétrico a la derecha y sobredisperso ($\text{Var}(y) \gg \mathbb{E}[y]$). Minimizar el error cuadrático medio (MSE, equivalente a máxima verosimilitud gaussiana con varianza constante) admite predicciones negativas, ignora la heterocedasticidad entre rutas pequeñas y corredores masivos, y penaliza de forma desproporcionada los días pico. Para respetar la naturaleza de conteo se adoptaron dos familias coherentes: (a) verosimilitudes discretas de conteo —Poisson en el GLM [@mccullagh1989] y Binomial Negativa en DeepAR [@salinas2020], que parametriza explícitamente la sobredispersión—, y (b) **pérdida cuantílica (*pinball*)** [@koenker1978] sobre el objetivo transformado $z = \log(1 + y)$ en el MLP y la GRU, cuya transformación estabiliza la varianza y garantiza no negatividad al invertir ($\hat{y} = \max(e^{\hat{z}} - 1, 0)$):
+  $$\mathcal{L}_{\text{pinball}}(z, \hat{q}_\tau) = \rho_\tau(z - \hat{q}_\tau) = \max\big(\tau(z - \hat{q}_\tau),\; (\tau - 1)(z - \hat{q}_\tau)\big)$$
+  Probabilísticamente, minimizar la pérdida *pinball* equivale a maximizar la log-verosimilitud de una **distribución de Laplace asimétrica** (ALD, por sus siglas en inglés) [@yu2001] con parámetro de localización $\mu$, escala $\sigma > 0$ y asimetría $\tau \in (0, 1)$:
+  $$p(z \mid \mu, \sigma, \tau) = \frac{\tau(1-\tau)}{\sigma}\exp\!\left(-\frac{\rho_\tau(z - \mu)}{\sigma}\right) \implies -\log p(z \mid \mu, \sigma, \tau) = \text{const.} + \frac{1}{\sigma}\rho_\tau(z - \mu)$$
+  Por tanto, el estimador de máxima verosimilitud $\hat{\mu} = \hat{q}_\tau$ coincide con el minimizador de la pérdida cuantílica y entrega directamente los cuantiles operativos necesarios para el dimensionamiento de flota.
+* **Parámetros entrenables y diseño experimental:** 324,996 parámetros entrenados con 30 semillas sobre las 853 rutas. El MLP se fijó con arquitectura estándar (`512–256–128`, *dropout* = 0.20, AdamW, `patience = 10`) como primera línea base neuronal, reservando la búsqueda sistemática de hiperparámetros para las arquitecturas secuenciales (GRU y DeepAR). La @fig-m1-mlp-curvas muestra sus curvas de entrenamiento y validación junto con la época mediana de parada temprana (época 33, rango 9–88).
 * **Fortaleza y limitación:** logra buena cobertura empírica (IC80 = 82.8 %, IC90 = 90.5 %), pero **no recibe covariables futuras de calendario**, lo que limita su precisión puntual en festivos y cambios de día de la semana.
 
-> **Pendiente (módulo 1):** justificar la pérdida a partir de la naturaleza de conteo de la variable (tarea 7 del enunciado) y derivar la pérdida cuantílica a partir de un modelo probabilístico (fundamentación del módulo).
+![Curvas de entrenamiento y validación del MLP global (30 semillas)](figuras/m1_mlp_curvas_entrenamiento.png){#fig-m1-mlp-curvas}
+
+Nota. Pérdida cuantílica estandarizada en entrenamiento y validación para las 30 semillas del MLP global, señalando la mediana y el rango intercuartílico de la parada temprana (`patience = 10`). Elaboración propia (`results/mlp/historial_entrenamiento.csv`).
 
 ### Red neuronal 2: GRU global codificador–decodificador con covariables futuras
 
@@ -143,14 +169,12 @@ En cada paso $t$, una red recurrente condicionada por el *embedding* de la ruta,
 
 Nota. Configuración del ensayo 11 de la búsqueda, con 85,954 parámetros. Elaboración propia (`src/deepar/model.py`).
 
-* **Optimización bayesiana** (Optuna con TPE, 12 ensayos en GPU sobre validación autorregresiva): la configuración ganadora (ensayo 11, `configs/deepar_optimizado.yaml`) usa **una sola capa recurrente**, `hidden_size = 64`, `embedding_dim = 32`, `dropout = 0.052`, `lr = 9.94e-4`, `weight_decay = 4.96e-5`, `batch_size = 256` y `grad_clip = 1.77`, para un total de **85,954 parámetros entrenables** (pérdida cuantílica promedio en validación autorregresiva: 14.97; MAE de validación: 52.15). Como en la GRU, la búsqueda favoreció **una capa recurrente** sobre dos (los 3 mejores ensayos usan `num_layers = 1` y `hidden_size = 64`).
-* **Curvas de aprendizaje** (30 semillas, 42 a 71): la @fig-m1-deepar-curvas muestra la convergencia de la log-verosimilitud negativa en entrenamiento y validación.
+* **Optimización bayesiana** con Optuna [@akiba2019] y el algoritmo *Tree-structured Parzen Estimator* (TPE) [@bergstra2011] (12 ensayos en GPU sobre validación autorregresiva): la configuración ganadora (ensayo 11, `configs/deepar_optimizado.yaml`) usa **una sola capa recurrente**, `hidden_size = 64`, `embedding_dim = 32`, `dropout = 0.052`, `lr = 9.94e-4`, `weight_decay = 4.96e-5`, `batch_size = 256` y `grad_clip = 1.77`, para un total de **85,954 parámetros entrenables** (pérdida cuantílica promedio en validación autorregresiva: 14.97; MAE de validación: 52.15). Como en la GRU, la búsqueda favoreció **una capa recurrente** sobre dos (los 3 mejores ensayos usan `num_layers = 1` y `hidden_size = 64`).
+* **Curvas de aprendizaje y parada temprana** (30 semillas, 42 a 71): la @fig-m1-deepar-curvas muestra la convergencia de la log-verosimilitud negativa en entrenamiento y validación junto con la parada temprana (mediana en la época 12, rango 7–23).
 
 ![Curvas de entrenamiento y validación de DeepAR optimizado (30 semillas)](figuras/m1_deepar_curvas_entrenamiento.png){#fig-m1-deepar-curvas}
 
-Nota. Log-verosimilitud negativa binomial negativa en entrenamiento y validación para las 30 semillas. Elaboración propia.
-
-> **Pendiente (módulo 1):** citar Optuna y el algoritmo TPE en su fuente primaria si se mencionan como método de búsqueda; señalar en las curvas de aprendizaje dónde actuó la parada temprana (figura mínima común); incluir las curvas de aprendizaje y la búsqueda de hiperparámetros del MLP.
+Nota. Log-verosimilitud negativa binomial negativa en entrenamiento y validación para las 30 semillas, indicando la mediana y el rango intercuartílico donde actuó la parada temprana. Elaboración propia (`results/deepar_optimizado/historial_entrenamiento.csv`).
 
 ## Desempeño y optimización
 
@@ -210,7 +234,7 @@ Nota. Semillas 42 a 71; 58,680 observaciones válidas; «de» es la desviación 
 
 ![Curvas de entrenamiento y validación de la GRU global (30 semillas)](figuras/m1_gru_curvas_entrenamiento.png){#fig-m1-gru-curvas}
 
-Nota. Pérdida cuantílica en entrenamiento y validación por época para las 30 semillas de `GRUGlobalCuantiles`. Elaboración propia.
+Nota. Pérdida cuantílica en entrenamiento y validación por época para las 30 semillas de `GRUGlobalCuantiles`, señalando la mediana (época 30, rango 19–45) y el rango intercuartílico de la parada temprana (`patience = 10`). Elaboración propia (`results/gru/historial_entrenamiento.csv`).
 
 ## Comparación final integrada
 
@@ -261,7 +285,11 @@ Nota. GLM específico, MLP, DeepAR optimizado y GRU por ventana (`W1`, `W2`, `W3
 
 Nota. P50 e intervalo IC90 de la GRU frente a DeepAR, GLM y MLP en corredores de alta demanda durante `W1` y `W3`. Elaboración propia.
 
-> **Pendiente (módulo 1):** el enunciado pide el error según el horizonte **día a día (1 a 30)** para cada modelo como figura mínima; la @fig-m1-ventanas lo muestra por bloques.
+La @fig-m1-horizonte-30 desagrega el error **día a día ($h = 1, \dots, 30$)** para todos los modelos sobre la muestra pareada. Todos presentan un pico en el día 1 asociado al cambio de régimen al abrir cada ventana (en particular `W3`), tras lo cual la GRU se estabiliza en torno a 41–56 pasajeros de MAE y 10–17 de Pinball P90 durante todo el mes, mientras DeepAR autorregresivo se degrada progresivamente a partir del día 15 hasta quedar por detrás del GLM en la última semana del horizonte.
+
+![Error de pronóstico día a día (horizontes 1 a 30) por modelo](figuras/m1_error_horizonte_1_30.png){#fig-m1-horizonte-30}
+
+Nota. MAE diario (izquierda) y pérdida cuantílica P90 diaria (derecha) para los horizontes $h = 1,\dots,30$ sobre la muestra pareada. Elaboración propia (`results/gru/error_por_dia_horizonte_1_30.csv`).
 
 ## Preguntas de negocio
 
@@ -322,7 +350,11 @@ Nota. M COP: millones de pesos colombianos. Elaboración propia (`results/pregun
 
 Nota. Descomposición del costo de desajuste (pasajeros no atendidos frente a flota ociosa), en millones de pesos, por modelo y cuantil. Elaboración propia.
 
-> **Pendiente (módulo 1):** el enunciado pregunta también cómo cambia la decisión según el costo relativo de quedarse corto frente al de sobrar (curva de la decisión al variar esa relación).
+La @fig-m1-costo-relativo muestra cómo cambia la política óptima de la GRU al variar la relación de costo relativo $r = c_{\text{bus faltante}} / c_{\text{bus ocioso}}$ entre 0.5 y 8.0 (con $c_{\text{bus ocioso}} = 480{,}000$ pesos/día): en línea con la solución analítica del problema del vendedor de periódicos ($\tau^* = r / (r + 1)$), conviene planear con **P50** solo si faltar cuesta menos que sobrar ($r < 0.9$), con **P75** en el rango intermedio ($0.9 \le r < 2.9$), con **P90** entre $2.9 \le r < 7.5$ —donde se ubica el escenario base $r = 3.0$— y con **P95** únicamente cuando el costo de quedarse corto supera 7.5 veces el costo de un vehículo ocioso (por ejemplo, en rutas con penalización contractual estricta o alta pérdida de fidelidad).
+
+![Curva de decisión del cuantil óptimo según el costo relativo corto frente a sobrante](figuras/m1_negocio_04_curva_costo_relativo.png){#fig-m1-costo-relativo}
+
+Nota. Costo total de desajuste de la GRU (en millones de COP) para los cuantiles P50, P75, P90 y P95 al variar la razón $r = c_{\text{bus faltante}} / c_{\text{bus ocioso}}$. Elaboración propia (`src/generar_figuras_blog.py`).
 
 ### Temporada alta frente a semana normal
 
@@ -345,4 +377,20 @@ Nota. Elaboración propia (`results/preguntas_negocio/q4_temporada_alta_vs_norma
 2. **Demanda censurada por la oferta:** en días de saturación, el registro captura los pasajeros efectivamente transportados (limitados por las sillas disponibles), no la demanda que quedó sin atender.
 3. **Parámetros homogéneos:** los costos y tiempos de ciclo de `configs/operacion.yaml` son promedios del sector; calibrarlos por empresa refinaría el costo en pesos.
 
-> **Pendiente (módulo 1):** discusión del módulo (qué aportó la red frente a la referencia según métricas, variabilidad, cómputo, interpretabilidad y negocio) y listado de aprendizajes.
+## Discusión del módulo y aprendizajes
+
+La comparación sistemática sobre la muestra pareada de 58,590 observaciones permite evaluar con rigor qué aportó la red neuronal ganadora (`GRUGlobalCuantiles`) frente al mejor modelo estadístico de referencia (`GLM Poisson específico por ruta`) en cinco dimensiones:
+
+1. **Precisión y calibración probabilística:** la GRU global reduce el MAE en **−14.9 %** (51.41 frente a 60.38), el RMSE en **−13.1 %** (121.20 frente a 139.42) y la pérdida cuantílica P90 en **−21.9 %** (12.82 frente a 16.42), venciendo al GLM en el **83.5 % de las rutas (675 de 808)**. Además, logra una calibración más fiel al nivel nominal (IC80 = 80.6 % e IC90 = 88.9 %) con intervalos **16 % más estrechos** que el GLM (216.3 frente a 257.0 pasajeros en IC90), lo que se traduce directamente en menos flota sobrante.
+2. **Estabilidad entre 30 semillas:** la GRU muestra la menor variabilidad de todas las arquitecturas neuronales (MAE = 54.41 ± 0.65, desviación estándar 3 veces menor que la del MLP [±1.85] y DeepAR [±1.95]). Incluso su peor semilla individual (55.92) supera holgadamente al GLM específico (60.38) y a la mejor semilla de DeepAR (57.46).
+3. **Costo computacional y parsimonia:** entrenar las 30 semillas de la GRU tomó 103.5 minutos en GPU (~3.4 minutos por semilla), frente a segundos en CPU para el GLM; sin embargo, la inferencia en vivo en CPU con `gru_global.pt` (134,038 parámetros) toma apenas **~26 ms por ruta**, viable para la aplicación web. La búsqueda demostró que una sola capa GRU (`hidden = 128`) supera a redes casi 10 veces más grandes.
+4. **Interpretabilidad:** el GLM mantiene la ventaja de ofrecer coeficientes explícitos por covariable y ruta, útiles para auditoría regulatoria; la GRU intercambia esa transparencia lineal por representaciones no lineales compartidas (*embeddings* de ruta + estado oculto) capaces de capturar interacciones complejas entre calendario y estacionalidad.
+5. **Impacto económico en negocio:** al pasar del GLM P90 a la GRU P90, el costo total de desajuste sobre las tres ventanas de prueba cae de 55,915.2 a **44,770.3 millones de COP** (ahorro de **11,144.9 millones, −19.9 %**), reduciendo simultáneamente los pasajeros no atendidos (de 1.91 % a 1.30 %) y los vehículos-día ociosos (de 84,727 a 71,690).
+
+### Aprendizajes clave
+
+* **La calidad de los datos y las fronteras temporales pesan tanto como la arquitectura:** detectar el hueco de 2024, separar `ORIGEN` de `TRANSITO`, eliminar 5 anomalías de homonimia DIVIPOLA y enmascarar días sin reporte evitó métricas distorsionadas y fugas silenciosas.
+* **Las covariables futuras deterministas son decisivas en demanda con calendario:** el MLP sin calendario futuro empeoró incluso frente al GLM (MAE = 73.71, subiendo a 96.30 en marzo de 2026); incorporar el calendario paso a paso en el decodificador GRU redujo el MAE a 51.41.
+* **La predicción directa multi-horizonte evita el sesgo de exposición:** DeepAR compitió a la par con la GRU en los días 1–7, pero la retroalimentación autorregresiva degradó su error en los días 15–30.
+* **Más parámetros no equivalen a mejor generalización:** tanto en GRU como en DeepAR, una sola capa recurrente con regularización moderada venció a arquitecturas más profundas y pesadas.
+* **Evaluar en pesos cambia la elección operativa:** optimizar solo la mediana (`P50`) subestima el riesgo asimétrico; acoplar pronósticos probabilísticos a una función de costos real demuestra por qué `P90` minimiza el costo total de operación.

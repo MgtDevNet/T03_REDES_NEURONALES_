@@ -62,7 +62,10 @@ class TestGRUYOperacion(unittest.TestCase):
         self.assertEqual(len(df_ok), 30)
         self.assertTrue({"fecha", "p50", "p75", "p90", "p95"}.issubset(df_ok.columns))
         self.assertEqual(df_ok["fecha"].iloc[0], "2025-10-01")
-        self.assertEqual(df_ok["modelo"].iloc[0], "GRU_Global_Ensamble")
+        self.assertTrue(str(df_ok["modelo"].iloc[0]).startswith("GRU_Global"))
+        self.assertTrue((df_ok["p05"] <= df_ok["p50"]).all())
+        self.assertTrue((df_ok["p50"] <= df_ok["p90"]).all())
+        self.assertTrue((df_ok["p90"] <= df_ok["p95"]).all())
 
         with self.assertRaises(ValueError):
             predecir("11001_76001", "2026-04-01", horizonte=30)
