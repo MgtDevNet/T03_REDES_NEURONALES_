@@ -96,3 +96,13 @@ La lista de referencias se arma sola con **solo** lo citado, en orden alfabétic
 * Fórmulas en LaTeX: `$...$` en línea y `$$...$$` en bloque.
 * Lo que falta se marca con `> **Pendiente (quién):** ...` para que se vea en el borrador.
 * Los diagramas Mermaid no se ven en el blog: deben ser una figura (PNG) generada desde el código.
+
+## Publicación en GitHub Pages
+
+El blog se publica solo en **https://mgtdevnet.github.io/T03_REDES_NEURONALES_/** con el workflow `.github/workflows/reporte.yml`:
+
+* **Push a `main`** que toque `reporte/` o alguna carpeta `modulo*/figures/`: GitHub corre `python reporte/construir.py` y, si pasa, publica `reporte/blog/index.html`.
+* **Pull request a `main`**: solo construye y verifica. Si hay una figura huérfana o una cita que no existe, el PR queda en rojo y no se publica nada.
+* **A mano**: pestaña *Actions* → *Reporte (blog)* → *Run workflow*.
+
+El HTML no se sube al repositorio (`reporte/blog/` está en `.gitignore`): siempre se genera desde los Markdown. Si el workflow falla, se ve el mismo mensaje que al correr `python reporte/construir.py` en local.
