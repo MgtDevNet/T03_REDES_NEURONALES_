@@ -52,7 +52,7 @@ python -m modulo1_demanda.src.gru.train --config modulo1_demanda/configs/gru_dem
 python -m modulo1_demanda.src.preguntas_negocio
 
 # 5. Lanzar la aplicación Streamlit integrada
-streamlit run app/app.py
+streamlit run app/Inicio.py
 ```
 
 ### Datos: qué está en GitHub y qué no

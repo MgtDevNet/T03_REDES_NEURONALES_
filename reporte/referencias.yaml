@@ -199,14 +199,6 @@ references:
   URL: https://apps.procuraduria.gov.co/normograma/compilacion/docs/ley_0051_1983.htm
   verificado: Normograma de la Procuraduría (22 dic. 1983; D.O. 36.428 del 30 dic. 1983), 2026-11-30
 
-- id: ley1581_2012
-  type: document
-  author: [{literal: Congreso de la República de Colombia}]
-  issued: {date-parts: [[2012]]}
-  title: "Ley Estatutaria 1581 de 2012: Por la cual se dictan disposiciones generales para la protección de datos personales"
-  publisher: "Diario Oficial No. 48.587"
-  URL: http://www.secretariasenado.gov.co/senado/basedoc/ley_1581_2012.html
-  verificado: Secretaría del Senado, 2026-11-30
 
 - id: ley2101_2021
   type: document
