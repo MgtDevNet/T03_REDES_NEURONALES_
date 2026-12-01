@@ -8,6 +8,10 @@
 * **Bienestar laboral y seguridad vial:** dimensionar los conductores con margen normativo [@cst1951; @ley2101_2021; @ley2466_2025] y pausas contra la fatiga [@res40595_2022] protege a pasajeros y trabajadores frente a jornadas extenuantes en temporada alta.
 * **Equidad territorial:** un modelo global entrenado sobre las 853 rutas, incluidos municipios intermedios y rurales, evita que las rutas de menor volumen queden sin modelo; aun así, conviene vigilar el error relativo en las rutas pequeñas, donde la variación porcentual es mayor.
 
+## Módulo 2
+
+> **Pendiente (módulo 2):** manejo de las imágenes (licencia CC BY 4.0 del conjunto, uso académico), privacidad de los conductores si se implementara (las cámaras graban rostros; qué se guarda, quién lo ve y por cuánto tiempo, consentimiento), sesgos del conjunto (conductores de Bangladesh, cámaras de celular, pocas mujeres o pocas condiciones nocturnas si es el caso) y riesgos del sistema (falsas alarmas que llevan a ignorarlo, uso de los eventos para sancionar sin revisión humana, desempeño peor en conductores o cabinas poco representados).
+
 ## Módulo 3 {#sec-m3-etica}
 
 - **Manejo de datos.** El conjunto es público [@mehra2024]. Su licencia es contradictoria: los metadatos dicen MIT, la descripción dice CC0 y, a la vez, «free to use for non-commercial purposes». Lo usamos solo con fines académicos. Los nombres y correos de los usuarios, que son ficticios, se eliminan en el preprocesamiento.

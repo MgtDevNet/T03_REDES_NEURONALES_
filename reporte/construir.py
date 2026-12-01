@@ -264,8 +264,18 @@ def verificar_enlaces(refs, citadas, inf: Informe):
         if r.get("DOI"):
             url = "https://api.crossref.org/works/" + urllib.parse.quote(r["DOI"])
             try:
-                with urllib.request.urlopen(urllib.request.Request(url, headers=cabeceras), timeout=20) as resp:
-                    msg = json.load(resp)["message"]
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(url, headers=cabeceras), timeout=20) as resp:
+                        msg = json.load(resp)["message"]
+                except urllib.error.HTTPError as e:
+                    if e.code != 404:
+                        raise
+                    # DOI de DataCite (p. ej., conjuntos de datos de Mendeley Data o Zenodo): no está en Crossref.
+                    url = "https://api.datacite.org/dois/" + urllib.parse.quote(r["DOI"])
+                    with urllib.request.urlopen(urllib.request.Request(url, headers=cabeceras), timeout=20) as resp:
+                        attrs = json.load(resp)["data"]["attributes"]
+                    msg = {"title": [attrs["titles"][0]["title"]],
+                           "issued": {"date-parts": [[attrs["publicationYear"]]]}}
                 titulo_cr = (msg.get("title") or [""])[0]
                 anio_cr = None
                 for campo in ("published-print", "published-online", "issued"):
