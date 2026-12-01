@@ -1,5 +1,5 @@
 ---
-title: "Redes neuronales para una empresa de transporte intermunicipal"
+title: "TravesIA: redes neuronales para planear, cuidar y recomendar en el transporte"
 subtitle: "Pronóstico de demanda, detección de conducción distractiva y recomendación de destinos"
 author:
   - "Juan Manuel Diaz Larrea"

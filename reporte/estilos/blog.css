@@ -1,12 +1,14 @@
 /* Apariencia del reporte técnico (entrada de blog). Se incrusta en blog/index.html al construir. */
 :root {
-  --fondo: #fbfaf7; --texto: #1f2328; --suave: #5b636e; --linea: #dcd8cf;
-  --acento: #0f6b5c; --caja: #f1efe9; --enlace: #0b5d8f;
+  --fondo: #f7fbfa; --texto: #1f2328; --suave: #5b636e; --linea: #cfe7e2;
+  --acento: #0f6b5c; --caja: #eef7f5; --enlace: #0b6a7a;
+  --petroleo: #0f3d4a; --coral: #f97366; --menta: #8fe3d6;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --fondo: #15181c; --texto: #e4e2dd; --suave: #9aa1ab; --linea: #343a42;
-    --acento: #5cc4ae; --caja: #1d2126; --enlace: #7cb8e6;
+    --acento: #5cc4ae; --caja: #1d2126; --enlace: #7cd3df;
+    --petroleo: #0b2f3a; --coral: #f98a7f; --menta: #8fe3d6;
   }
   .figura img { background: #fff; border-radius: 4px; }
 }
@@ -67,3 +69,56 @@ dl { margin: 1em 0 1.6em; }
 dt { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 600; font-size: .92rem; color: var(--acento); margin-top: .9em; }
 dd { margin: .2em 0 0 1.2em; }
 dd > blockquote:first-child { margin-top: .3em; }
+
+/* ------------------------------------------------------------------ Colores de TravesIA (como la app).
+   Solo apariencia: no cambia textos, numeración ni el formato APA de figuras, tablas y referencias. */
+html { background: linear-gradient(180deg, #e3f1ee 0, var(--fondo) 38rem) var(--fondo); }
+@media (prefers-color-scheme: dark) { html { background: var(--fondo); } }
+body { background: transparent; padding-top: 0; }
+
+/* Portada: franja azul petróleo de lado a lado, como la barra lateral de la app. */
+header#title-block-header {
+  background: var(--petroleo);
+  box-shadow: 0 0 0 100vmax var(--petroleo); clip-path: inset(0 -100vmax);
+  color: #e3f2f1; padding: 3.2rem 0 2.4rem; margin-bottom: 3rem; position: relative;
+}
+header#title-block-header::after {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 5rem; height: 4px;
+  background: var(--coral); border-radius: 2px;
+}
+header h1.title { color: #fff; }
+header .subtitle { color: var(--menta); }
+header .author, header .date { color: #cfe3e1; }
+header .abstract { border-top-color: rgba(255, 255, 255, .18); color: #e3f2f1; }
+header .abstract-title { color: var(--coral); text-transform: uppercase; letter-spacing: .08em; font-size: .9rem; }
+
+/* Títulos y numeración. */
+h1 { color: var(--petroleo); border-bottom: 3px solid var(--coral); }
+h2 { color: var(--petroleo); padding-left: .6rem; border-left: 4px solid var(--menta); }
+h3 { color: #134b57; }
+@media (prefers-color-scheme: dark) { h1, h2, h3 { color: #e3f2f1; } }
+.header-section-number { color: var(--coral); }
+
+/* Índice como tarjeta. */
+#TOC { background: #fff; border: 1px solid var(--linea); border-top: 4px solid var(--petroleo);
+       box-shadow: 0 6px 20px rgba(15, 61, 74, .08); }
+@media (prefers-color-scheme: dark) { #TOC { background: var(--caja); } }
+#TOC > ul > li > a { font-weight: 600; color: var(--petroleo); }
+@media (prefers-color-scheme: dark) { #TOC > ul > li > a { color: var(--menta); } }
+
+/* Figuras y tablas sobre tarjeta blanca (el contenido APA se mantiene igual). */
+.figura, .tabla { background: #fff; border: 1px solid var(--linea); border-radius: 10px;
+                  padding: 1rem 1.2rem; box-shadow: 0 4px 14px rgba(15, 61, 74, .05); }
+@media (prefers-color-scheme: dark) { .figura, .tabla { background: var(--caja); } }
+.figura > p:first-child, .tabla > p:first-child { color: var(--petroleo); }
+@media (prefers-color-scheme: dark) { .figura > p:first-child, .tabla > p:first-child { color: var(--menta); } }
+tbody tr:nth-child(even) td { background: rgba(143, 227, 214, .12); }
+
+/* Detalles. */
+a { color: var(--enlace); }
+a:hover { color: var(--coral); }
+blockquote { border-left-color: var(--coral); background: rgba(249, 115, 102, .05); border-radius: 0 6px 6px 0; }
+dt { color: var(--petroleo); }
+@media (prefers-color-scheme: dark) { dt { color: var(--menta); } }
+code { background: #e3f1ee; }
+@media (prefers-color-scheme: dark) { code { background: var(--caja); } }
