@@ -1,4 +1,4 @@
-# Fundamentación matemática común {#sec-fund-comun}
+# Fundamentación matemática común
 
 > **Pendiente (equipo):** unificar con las redes de los módulos 2 y 3 (convolución, *softmax*, sigmoide del modelo de dos torres, normalización por lotes) y añadir la retropropagación con sus ecuaciones. Por ahora cada módulo aporta su parte; al unificar se dejará una sola definición de neurona, activaciones, retropropagación y optimizadores.
 

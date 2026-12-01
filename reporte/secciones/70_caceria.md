@@ -22,17 +22,6 @@
 5. **Corrección:** en `src/calendario.py` se consolidaron los festivos por fecha única, con 0 duplicados (125 filas únicas en `festivos.csv`), y se sincronizó `FESTIVOS_COLOMBIA[2025]` en `src/eda_utils.py`.
 6. **Lección:** las reglas de calendario que dependen de la Pascua producen colisiones reales entre festivos móviles y festivos fijos trasladables; todo generador de tablas de dimensiones debe tener pruebas automáticas de unicidad de la clave primaria.
 
-## Módulo 2 {#sec-m2-caceria}
-
-### Hallazgo 1. Una cadena de coincidencias débiles unió casi todo el conjunto en un solo grupo (código)
-
-1. **Prompt literal:** *«Primero tenemos q tener en cuenta el readme que hay ahi».*
-2. **Respuesta de la IA:** la primera implementación de la auditoría de duplicados agrupaba las imágenes con un *hash* perceptual y un umbral de Hamming de 10 bits, aceptando como casi iguales todos los pares con `left, right = np.where(minimum <= threshold)` y uniéndolos por componentes conexas.
-3. **Cómo se sospechó:** con la cámara en una posición parecida, el interior del vehículo puede dominar el *hash* aunque cambien el conductor o la actividad.
-4. **Evidencia:** la primera corrida encontró 642 710 pares candidatos, 439 646 con etiquetas distintas. Al encadenarlos se formó un grupo con 6624 de las 7276 imágenes, y la partición quedó con 429 imágenes en entrenamiento, 68 en validación y 6779 en prueba: inutilizable.
-5. **Corrección:** además del *hash*, se exige una correlación de al menos 0,94 entre los píxeles centrales tras alinear las variantes (espejo, giros, recorte), y se revisaron a ojo muestras de pares para fijar los umbrales (@sec-m2-particion).
-6. **Lección:** cuando un algoritmo agrupa por componentes conexas, hay que revisar la distribución del tamaño de los grupos y el balance real de la partición: una cadena de coincidencias débiles puede unir imágenes que no se parecen entre sí. Primera implementación: <https://github.com/Marianaruiz11/T03_REDES_NEURONALES_/blob/5d83009/modulo2_conduccion/src/prepare.py>.
-
 ## Módulo 3 {#sec-m3-caceria}
 
 El enunciado pide documentar hallazgos en los que **una herramienta de IA** generó algo incorrecto, impreciso, desactualizado o subóptimo durante el trabajo. Para cada hallazgo se reportan el prompt literal, la respuesta, cómo se sospechó, la evidencia, la corrección y la lección aprendida. La @tbl-m3-resumen-hallazgos-modulo resume los hallazgos del módulo 3, todos de la IA usada en el desarrollo (Claude, en Claude Code).

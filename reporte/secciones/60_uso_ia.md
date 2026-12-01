@@ -6,10 +6,6 @@
 
 Se usaron asistentes de IA generativa como apoyo para: (i) la estructura inicial de los scripts de limpieza, del modelado en PyTorch y de las pruebas unitarias; (ii) el diagnóstico de cuellos de botella de cómputo en CPU y GPU; y (iii) la redacción y el formato de reportes y visualizaciones. Todas las métricas, los resultados de entrenamiento (30 semillas en GPU), los cálculos de flota y conductores y las citas normativas se ejecutaron y se contrastaron con fuentes primarias, y se verificaron con 23 pruebas automáticas (`modulo1_demanda/tests/`). Los errores detectados en respuestas de la IA se documentan en la sección de cacería de la alucinación.
 
-## Módulo 2
-
-> **Pendiente (módulo 2):** principales prompts utilizados y discusión de su impacto en el resultado final.
-
 ## Módulo 3 {#sec-m3-uso-ia}
 
 En el módulo 3 usamos Claude (en Claude Code) como asistente durante todo el desarrollo: para estudiar la teoría, escribir los scripts, correr los análisis y redactar borradores del informe. Las decisiones las tomamos nosotros, y cada cifra quedó en un script versionado que se puede volver a correr. La @tbl-m3-prompts-principales-modulo resume los prompts que más influyeron en el resultado.
