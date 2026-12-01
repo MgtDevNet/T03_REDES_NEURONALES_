@@ -31,7 +31,7 @@ FORMATOS = ["jpg", "jpeg", "png"]
 
 
 def en_construccion(detalle):
-    st.info(f"🛠️ Este módulo está en construcción. {detalle}")
+    st.info(f"Este módulo está en construcción. {detalle}", icon=":material/construction:")
     st.markdown(
         "Cuando esté listo, esta página permitirá subir una imagen y ver la clase asignada, la probabilidad de "
         "cada clase, la decisión de alerta según el umbral elegido y el mapa de interpretabilidad (Grad-CAM).")
@@ -92,25 +92,33 @@ umbral = st.slider("Umbral de alerta", 0.0, 1.0, float(ALERTAS["umbral_recomenda
                    help="Se alerta si la probabilidad de las clases riesgosas supera este valor. "
                         f"El umbral recomendado por el módulo 2 es {ALERTAS['umbral_recomendado']:.2f}.")
 alerta = r["puntaje"] >= umbral
+clase_es = CLASES_ES.get(r["clase"], r["clase"])
+if alerta:
+    st.error(f"### Alerta: posible distracción\nEl modelo ve: **{clase_es}**. Puntaje de riesgo {r['puntaje']:.2f}, "
+             f"igual o mayor que el umbral {umbral:.2f}.", icon=":material/warning:")
+else:
+    st.success(f"### Sin alerta\nEl modelo ve: **{clase_es}**. Puntaje de riesgo {r['puntaje']:.2f}, "
+               f"menor que el umbral {umbral:.2f}.", icon=":material/check_circle:")
 
-foto, resultado = st.columns([1.15, 1], gap="large")
+foto, resultado = st.columns(2, gap="large")
 with foto:
     original, mapa = st.tabs(["Foto", "En qué se fijó el modelo (Grad-CAM)"])
     original.image(Image.open(io.BytesIO(datos)), width="stretch")
     mapa.image(r["superpuesta"], width="stretch",
                caption="Las zonas rojas y amarillas son las que más pesaron en la decisión.")
 with resultado:
-    if alerta:
-        st.error(f"🚨 **Alerta: posible distracción** (puntaje {r['puntaje']:.2f} ≥ umbral {umbral:.2f})")
-    else:
-        st.success(f"✅ **Sin alerta** (puntaje {r['puntaje']:.2f} < umbral {umbral:.2f})")
-    st.markdown(f"**Lo que ve el modelo:** {CLASES_ES.get(r['clase'], r['clase'])}")
+    st.markdown("#### Probabilidad de cada clase")
     probs = pd.DataFrame({"Clase": [CLASES_ES.get(c, c) for c in r["probabilidades"]],
                           "Probabilidad": list(r["probabilidades"].values()),
-                          "¿Genera alerta?": ["sí" if c in ALERTAS["clases_con_alerta"] else "no"
+                          "¿Genera alerta?": ["Sí" if c in ALERTAS["clases_con_alerta"] else "No"
                                               for c in r["probabilidades"]]}).sort_values("Probabilidad", ascending=False)
-    st.dataframe(probs, hide_index=True, width="stretch",
-                 column_config={"Probabilidad": st.column_config.ProgressColumn(format="%.2f", min_value=0, max_value=1)})
+    st.dataframe(probs, hide_index=True, width="stretch", height=35 * (len(probs) + 1) + 3,  # todas las filas, sin desplazamiento
+                 column_config={
+                     "Clase": st.column_config.TextColumn(width="medium"),
+                     "Probabilidad": st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1,
+                                                                     width="medium"),
+                     "¿Genera alerta?": st.column_config.TextColumn(width="small")})
+    st.caption(f"Puntaje de riesgo = suma de las clases que generan alerta = **{r['puntaje']:.2f}**.")
 
 st.markdown("#### ¿Qué pasa con otros umbrales?")
 fila = CURVA.iloc[(CURVA.umbral - umbral).abs().argmin()]

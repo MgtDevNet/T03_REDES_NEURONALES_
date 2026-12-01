@@ -27,7 +27,7 @@ portada(
 
 listo, mensaje = estado_modulo(1)
 if not listo:
-    st.info(f"🛠️ Este módulo está en construcción. {mensaje}")
+    st.info(f"Este módulo está en construcción. {mensaje}", icon=":material/construction:")
     creditos(["terminal"])
     st.stop()
 

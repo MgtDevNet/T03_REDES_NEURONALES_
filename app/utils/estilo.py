@@ -122,6 +122,7 @@ CSS = """
 @media (max-width: 700px) {.rumbo-seguro {flex-direction: column;} .rumbo-seguro img {width: 100%;}}
 @media (max-width: 700px) {.rumbo-promo {flex-direction: column;} .rumbo-promo img {width: 100%;}
                            .rumbo-hero h1 {font-size: 2rem;}}
+.rumbo-etiqueta svg {width: 1.05em; height: 1.05em; vertical-align: -.18em;}
 </style>
 """
 
@@ -197,3 +198,11 @@ def galeria():
         f'<figcaption>{n}<span>{d["tipo"]} · {d["estado"]}</span></figcaption></figure>'
         for n, d in DESTINOS.items())
     st.markdown(f'<div class="rumbo-galeria">{figuras}</div>', unsafe_allow_html=True)
+
+
+# Íconos de un solo color: toman el color del texto (currentColor), sin emojis de colores.
+ICONOS = {
+    "repetir": '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10'
+               ' 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>',
+}
+

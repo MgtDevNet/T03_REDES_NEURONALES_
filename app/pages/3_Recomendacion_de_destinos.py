@@ -14,7 +14,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # carpeta app/, para importar utils
 
-from utils.estilo import IMAGEN_DE_LUGAR, configurar_pagina, creditos, portada, tarjeta
+from utils.estilo import ICONOS, IMAGEN_DE_LUGAR, configurar_pagina, creditos, portada, tarjeta
 from utils.modulos import RAIZ, estado_modulo
 
 configurar_pagina("Destinos para ti")
@@ -56,7 +56,7 @@ def mostrar_recomendaciones(recs):
         with col:
             tarjeta(IMAGEN_DE_LUGAR[r.lugar], f"{r.posicion}. {r.lugar}",
                     f"{TIPO_ES.get(r.tipo, r.tipo)} · {r.estado}<br>Mejor época: {r.mejor_epoca}",
-                    "🔁 Ya lo visitaste, ¿vuelves?" if r.ya_visitado else None, "vuelve")
+                    ICONOS["repetir"] + " Ya lo visitaste, ¿vuelves?" if r.ya_visitado else None, "vuelve")
 
 
 st.write(

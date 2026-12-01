@@ -28,7 +28,7 @@ izq, der = st.columns([1, 2], gap="large")
 with izq:
     elegido = st.selectbox("Destino", list(DESTINOS), index=None, placeholder="Elige un destino de India",
                            label_visibility="collapsed")
-    st.page_link(PAGINA_DESTINOS, label="O deja que te recomendemos", icon="✨")
+    st.page_link(PAGINA_DESTINOS, label="O deja que te recomendemos", icon=":material/auto_awesome:")
 with der:
     if elegido:
         d = DESTINOS[elegido]
@@ -99,7 +99,7 @@ st.markdown(
     'conductor maneja distraído (si escribe en el celular, habla por teléfono o mira hacia atrás) y genera una alerta '
     'a tiempo.</p><p>Lo construye el módulo 2 de TravesIA con una red neuronal entrenada con fotos de conductores.</p>'
     '</div></div>', unsafe_allow_html=True)
-st.page_link("pages/2_Conduccion_distractiva.py", label="Conoce cómo funciona", icon="🛡️", disabled=not listo2)
+st.page_link("pages/2_Conduccion_distractiva.py", label="Conoce cómo funciona", icon=":material/shield:", disabled=not listo2)
 
 # ----------------------------------------------------------------------- qué es y módulos
 st.markdown(f"### ¿Qué es {NOMBRE}?")
@@ -126,7 +126,7 @@ for col, (n, img, titulo, texto, pagina) in zip(columnas, modulos):
     listo, _ = estado_modulo(n)
     with col:
         tarjeta(img, titulo, texto, "Disponible" if listo else "En construcción", "lista" if listo else "obra")
-        st.page_link(pagina, label=f"Ir a {titulo.lower()}", icon="➡️", disabled=not listo)
+        st.page_link(pagina, label=f"Ir a {titulo.lower()}", icon=":material/arrow_forward:", disabled=not listo)
 
 st.markdown("### ¿Cómo lo construimos?")
 pasos = st.columns(3, gap="medium")
