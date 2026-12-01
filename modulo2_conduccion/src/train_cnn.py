@@ -9,7 +9,6 @@ Desde la raíz del repositorio:
 Pasos sueltos: cache | search --model scratch|transfer | final --model scratch|transfer.
 La partición viene de data/processed/particiones.csv (no se modifica). La
 búsqueda y la parada temprana usan solo validación.
-
 """
 
 import argparse
@@ -317,7 +316,9 @@ def search(kind, config, rows, out):
         trial.set_user_attr("epochs_run", len(history))
         return best
 
-    pending = config[kind]["trials"] - len(study.trials)
+    # Solo cuentan los trials terminados o podados: uno que falló (p. ej. sin memoria) se vuelve a intentar.
+    finished = sum(t.state.name in ("COMPLETE", "PRUNED") for t in study.trials)
+    pending = config[kind]["trials"] - finished
     if pending > 0:
         study.optimize(objective, n_trials=pending, gc_after_trial=True)
     # Tabla de todos los trials (sin pandas, que no está en requirements.txt).
@@ -331,6 +332,8 @@ def search(kind, config, rows, out):
         writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(table)
+    if not any(t.state.name == "COMPLETE" for t in study.trials):
+        raise SystemExit(f"Ningún trial de {kind} terminó bien; revisa el error de arriba y repite la celda.")
     best = study.best_trial
     states = [t.state.name for t in study.trials]
     summary = {"trial": best.number, "val_f1_macro": best.value, "params": best.user_attrs["params_full"],
@@ -356,6 +359,7 @@ def search(kind, config, rows, out):
 
 def final(kind, config, rows, out):
     """Reentrena la mejor configuración con N semillas (las reglas del equipo piden 30).
+    Es reanudable: si Colab se desconecta, al repetir el comando salta las semillas ya terminadas.
     Aquí la variación sí es informativa (inicialización, orden de lotes, aumento).
     Se guarda en models/<kind>.pt el modelo con F1 de validación mediano, que es
     el que analiza evaluate_cnn.py y carga la app; el resto queda en models/checkpoints/."""
@@ -366,18 +370,31 @@ def final(kind, config, rows, out):
     runs, curves = [], []
     for seed in range(config["final_seeds"]):
         p = {**p0, "seed": seed}
+        done = checkpoints / f"{kind}_seed{seed}.json"
+        if done.exists() and (checkpoints / f"{kind}_seed{seed}.pt").exists():
+            previous = json.loads(done.read_text(encoding="utf-8"))
+            if previous["params"] == p:      # reanudar: esta semilla ya terminó con la misma configuración
+                print(f"[{kind}] semilla {seed + 1}/{config['final_seeds']} ya estaba lista", flush=True)
+                runs.append(previous["run"])
+                curves.extend(previous["curves"])
+                continue
         data, split = loaders(rows, config, p["size"], p["aug"], p["batch_size"], seed)
         print(f"[{kind}] semilla {seed + 1}/{config['final_seeds']}", flush=True)
         started = time.perf_counter()
         model, _, history = fit(p, data, split, device)
-        curves.extend({"seed": seed, **h} for h in history)
         val = scores(*predict(model, data["val"], device))
         test = scores(*predict(model, data["test"], device))
         torch.save({"params": p, "classes": CLASSES, "state_dict": model.state_dict()},
                    checkpoints / f"{kind}_seed{seed}.pt")
-        runs.append({"seed": seed, "val_accuracy": val["accuracy"], "val_f1_macro": val["f1_macro"],
-                     "test_accuracy": test["accuracy"], "test_f1_macro": test["f1_macro"],
-                     "epocas": len(history), "segundos": round(time.perf_counter() - started, 1)})
+        run = {"seed": seed, "val_accuracy": val["accuracy"], "val_f1_macro": val["f1_macro"],
+               "test_accuracy": test["accuracy"], "test_f1_macro": test["f1_macro"],
+               "epocas": len(history), "segundos": round(time.perf_counter() - started, 1)}
+        seed_curves = [{"seed": seed, **h} for h in history]
+        # Se escribe después del .pt: si Colab se corta antes, la semilla se repite completa.
+        done.write_text(json.dumps({"params": p, "run": run, "curves": seed_curves}, default=float),
+                        encoding="utf-8")
+        runs.append(run)
+        curves.extend(seed_curves)
     write_csv(out["results"] / f"{kind}_semillas.csv", runs)
     write_csv(out["results"] / f"{kind}_curvas.csv", curves)       # curvas de aprendizaje por semilla
     f1 = np.array([r["val_f1_macro"] for r in runs])
@@ -442,3 +459,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
