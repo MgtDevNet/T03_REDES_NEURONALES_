@@ -564,7 +564,7 @@ La @fig-m3-resultados-30-semillas muestra cuánto cambia cada métrica al repeti
 
 Nota. Elaboración propia a partir de @mehra2024. Regenerable con `src/evaluar_tarea6.py`.
 
-La red tiene la mediana más alta en la métrica principal, pero todas las cajas cruzan la línea del azar. Además, las cajas solo muestran la variación entre semillas, con los mismos 606 usuarios siempre; no incluyen la incertidumbre de que esos usuarios son una muestra, que es la que miden las pruebas de las Tablas -@tbl-m3-modelos-referencia-prueba y -@tbl-m3-red-dos-torres (hallazgo 7, @sec-m3-caceria).
+La red tiene la mediana más alta en la métrica principal, pero todas las cajas cruzan la línea del azar. Además, las cajas solo muestran la variación entre semillas, con los mismos 606 usuarios siempre; no incluyen la incertidumbre de que esos usuarios son una muestra, que es la que miden las pruebas de las Tablas -@tbl-m3-modelos-referencia-prueba y -@tbl-m3-red-dos-torres.
 
 ### Usuarios de ejemplo {#sec-m3-ejemplos}
 
@@ -678,12 +678,12 @@ Nota. Elaboración propia a partir de @mehra2024. Evidencia: `results/negocio/RE
 1.  **Mirar los datos antes de modelar.** El análisis descriptivo anticipó lo que todos los modelos confirmaron después: los datos son sintéticos y se comportan como un sorteo.
 2.  **Comparar siempre contra el azar,** no solo entre modelos. Sin esa referencia, un HitRate de 1,1 % no dice nada.
 3.  **Elegir la métrica que corresponde a la decisión de negocio y fijarla antes de entrenar.** Medir solo por ID habría ocultado la única relación que hay (por lugar); fijarla antes evita buscar la métrica que «salga bien».
-4.  **Las semillas no bastan para comparar modelos.** La incertidumbre por la muestra de usuarios es mayor que la de las semillas; hacen falta pruebas que traten a los usuarios como muestra (hallazgo 7, @sec-m3-caceria).
+4.  **Las semillas no bastan para comparar modelos.** La incertidumbre por la muestra de usuarios es mayor que la de las semillas; hacen falta pruebas que traten a los usuarios como muestra.
 5.  **Elegir entre muchas configuraciones infla el resultado de validación.** La red «superaba al azar» en validación y no en prueba: por eso la prueba se mira una sola vez.
 6.  **Probar el código con datos de respuesta conocida** permite distinguir «los datos no tienen relación» de «el código tiene un error».
-7.  **Con muy pocos datos por usuario, la regularización decide.** Sin ella los modelos memorizan; con demasiada aparecen efectos raros, como la cobertura engañosa de la factorización (hallazgo 8, @sec-m3-caceria).
+7.  **Con muy pocos datos por usuario, la regularización decide.** Sin ella los modelos memorizan; con demasiada aparecen efectos raros, como la cobertura engañosa de la factorización (hallazgo 4, @sec-m3-caceria).
 8.  **La complejidad hay que justificarla.** Una regla de una línea igualó a la red con clientes nuevos.
-9.  **Verificar todo lo que propone la IA.** Cifras, interpretaciones y referencias se comprobaron con scripts o fuentes primarias, y así aparecieron los 9 hallazgos de la @sec-m3-caceria.
+9.  **Verificar todo lo que propone la IA.** Cifras, interpretaciones y referencias se comprobaron con scripts o fuentes primarias, y así aparecieron los 5 hallazgos de la @sec-m3-caceria.
 
 ## Fundamentación matemática {#sec-m3-fundamentacion}
 

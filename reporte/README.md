@@ -15,11 +15,9 @@ La primera vez: `python -m pip install -r requirements.txt` (incluye `pypandoc_b
 | Archivo | Contenido | Responsable |
 |---|---|---|
 | `secciones/00_presentacion.md` | Título, autores, resumen y enlaces (repositorio, app, videos) | Equipo |
-| `secciones/01_introduccion.md` | Problema de la empresa y regla de comparación justa | Equipo |
 | `secciones/10_modulo1.md` | Módulo 1: demanda y flota | Módulo 1 |
 | `secciones/20_modulo2.md` | Módulo 2: conducción distractiva | Módulo 2 |
 | `secciones/30_modulo3.md` | Módulo 3: recomendación | Módulo 3 |
-| `secciones/40_discusion.md` | Discusión general | Equipo |
 | `secciones/60_uso_ia.md`, `70_caceria.md` | Secciones comunes (cada módulo agrega su subsección) | Equipo |
 | `secciones/99_referencias.md` | Lista de referencias (se genera sola; no editar) | — |
 | `referencias.yaml` | Todas las referencias, una vez cada una | Quien cite |

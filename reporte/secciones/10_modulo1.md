@@ -123,8 +123,6 @@ Primero se presentan los fundamentos comunes a las tres redes del módulo y desp
    $$\mathbf{m}_t = \beta_1 \mathbf{m}_{t-1} + (1-\beta_1)\mathbf{g}_t, \quad \mathbf{v}_t = \beta_2 \mathbf{v}_{t-1} + (1-\beta_2)\mathbf{g}_t^{\odot 2}, \quad \boldsymbol{\theta}_t = (1 - \eta\lambda)\boldsymbol{\theta}_{t-1} - \eta \frac{\hat{\mathbf{m}}_t}{\sqrt{\hat{\mathbf{v}}_t} + \epsilon}$$
 4. **Regularización y estabilidad.** Se combinan *dropout* [@srivastava2014], decaimiento de pesos, recorte de la norma del gradiente, reducción de la tasa de aprendizaje cuando la validación se estanca y parada temprana sobre la pérdida de validación.
 
-> **Pendiente (equipo):** definir $\hat{\mathbf{m}}_t$ y $\hat{\mathbf{v}}_t$ (corrección de sesgo) y formular cada técnica de regularización.
-
 ### Ingenuo estacional
 
 Para cada horizonte $h \in \{1,\dots,30\}$, proyecta el valor observado más reciente del mismo día de la semana disponible en el origen $t$:
