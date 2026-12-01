@@ -45,6 +45,12 @@ Se usaron asistentes de IA generativa como apoyo para: (i) la estructura inicial
 > * Entrenar muchas épocas sin parada temprana y sobreajustar.
 > * Mostrar Grad-CAM de aciertos únicamente (hay que mostrar también los errores).
 
+### Impacto de los prompts en el resultado
+
+El primer prompt orientó el planteamiento del módulo 2. La respuesta resumió su objetivo (convertir una imagen en una alerta útil, equilibrando las falsas alarmas y las distracciones no detectadas) y entregó una lista de verificación de los riesgos principales: fuga de información por el aumento de datos previo, métricas por clase en lugar de solo exactitud, elección del umbral en validación, normalización exigida por la red preentrenada e interpretación de Grad-CAM sobre aciertos y errores. Su impacto fue de organización y priorización: indicó qué verificar primero y con qué criterio.
+
+El segundo prompt cumplió una función formativa. Al no haber experiencia previa trabajando con imágenes, la explicación intuitiva (los filtros convolucionales como una lupa que recorre la imagen, *softmax* y entropía cruzada, red congelada frente a ajuste fino, y la fuga de información por duplicados) facilitó aprender los conceptos del módulo y preparar la fundamentación matemática que exige el enunciado. Su impacto recae sobre la comprensión.
+
 ## Módulo 3 {#sec-m3-uso-ia}
 
 En el módulo 3 usamos Claude (en Claude Code) como asistente durante todo el desarrollo: para estudiar la teoría, escribir los scripts, correr los análisis y redactar borradores del informe. Las decisiones las tomamos nosotros, y cada cifra quedó en un script versionado que se puede volver a correr. La @tbl-m3-prompts-principales-modulo resume los prompts que más influyeron en el resultado.
