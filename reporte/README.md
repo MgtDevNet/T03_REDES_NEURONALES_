@@ -16,12 +16,11 @@ La primera vez: `python -m pip install -r requirements.txt` (incluye `pypandoc_b
 |---|---|---|
 | `secciones/00_presentacion.md` | Título, autores, resumen y enlaces (repositorio, app, videos) | Equipo |
 | `secciones/01_introduccion.md` | Problema de la empresa y regla de comparación justa | Equipo |
-| `secciones/02_fundamentacion_comun.md` | Neurona, activaciones, retropropagación, optimizador, regularización | Equipo |
 | `secciones/10_modulo1.md` | Módulo 1: demanda y flota | Módulo 1 |
 | `secciones/20_modulo2.md` | Módulo 2: conducción distractiva | Módulo 2 |
 | `secciones/30_modulo3.md` | Módulo 3: recomendación | Módulo 3 |
 | `secciones/40_discusion.md` | Discusión general | Equipo |
-| `secciones/50_etica.md`, `60_uso_ia.md`, `70_caceria.md` | Secciones comunes (cada módulo agrega su subsección) | Equipo |
+| `secciones/60_uso_ia.md`, `70_caceria.md` | Secciones comunes (cada módulo agrega su subsección) | Equipo |
 | `secciones/99_referencias.md` | Lista de referencias (se genera sola; no editar) | — |
 | `referencias.yaml` | Todas las referencias, una vez cada una | Quien cite |
 | `figuras/` | Figuras del reporte (también se pueden enlazar las de cada módulo) | Cada módulo |
@@ -88,7 +87,7 @@ La lista de referencias se arma sola con **solo** lo citado, en orden alfabétic
    `curl -LH "Accept: application/vnd.citationstyles.csl+json" https://doi.org/10.xxxx/yyyy`
 3. Copiar el formato de una entrada parecida del archivo (artículo, congreso, libro, conjunto de
    datos o norma) y anotar en `verificado:` dónde y cuándo se comprobó.
-4. Correr `python reporte/construir.py --verificar-enlaces`: compara título y año con Crossref
+4. Correr `python reporte/construir.py --verificar-enlaces`: compara título y año con Crossref (o con DataCite, para conjuntos de datos con DOI)
    y prueba cada URL.
 
 ### Otras convenciones

@@ -29,6 +29,7 @@ import re
 import subprocess
 import sys
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -256,33 +257,46 @@ def normalizar(t):
     return re.sub(r"[^a-z0-9]+", " ", t).strip()
 
 
+def consultar_doi(doi, cabeceras):
+    """Título y año de un DOI según Crossref (artículos) o, si no lo tiene, DataCite (conjuntos de datos)."""
+    try:
+        url = "https://api.crossref.org/works/" + urllib.parse.quote(doi)
+        with urllib.request.urlopen(urllib.request.Request(url, headers=cabeceras), timeout=20) as resp:
+            msg = json.load(resp)["message"]
+        anio = None
+        for campo in ("published-print", "published-online", "issued"):
+            if msg.get(campo, {}).get("date-parts", [[None]])[0][0]:
+                anio = msg[campo]["date-parts"][0][0]
+                break
+        return (msg.get("title") or [""])[0], anio, "Crossref"
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+    url = "https://api.datacite.org/dois/" + urllib.parse.quote(doi)
+    with urllib.request.urlopen(urllib.request.Request(url, headers=cabeceras), timeout=20) as resp:
+        attr = json.load(resp)["data"]["attributes"]
+    return (attr.get("titles") or [{}])[0].get("title", ""), attr.get("publicationYear"), "DataCite"
+
+
 def verificar_enlaces(refs, citadas, inf: Informe):
-    """Consulta Crossref por cada DOI (título y año) y prueba cada URL. Solo envía el DOI o la URL."""
+    """Consulta Crossref (o DataCite) por cada DOI (título y año) y prueba cada URL. Solo envía el DOI o la URL."""
     cabeceras = {"User-Agent": "reporte-trabajo3/1.0 (verificacion de referencias)"}
     for clave in sorted(citadas & set(refs)):
         r = refs[clave]
         if r.get("DOI"):
-            url = "https://api.crossref.org/works/" + urllib.parse.quote(r["DOI"])
             try:
-                with urllib.request.urlopen(urllib.request.Request(url, headers=cabeceras), timeout=20) as resp:
-                    msg = json.load(resp)["message"]
-                titulo_cr = (msg.get("title") or [""])[0]
-                anio_cr = None
-                for campo in ("published-print", "published-online", "issued"):
-                    if msg.get(campo, {}).get("date-parts", [[None]])[0][0]:
-                        anio_cr = msg[campo]["date-parts"][0][0]
-                        break
+                titulo_cr, anio_cr, fuente = consultar_doi(r["DOI"], cabeceras)
                 anio = r["issued"]["date-parts"][0][0]
                 t1, t2 = normalizar(r.get("title", "")), normalizar(titulo_cr)
                 if not (t1 and t2 and (t1.startswith(t2[:40]) or t2.startswith(t1[:40]))):
-                    inf.error(f"DOI {clave}", f"el título no coincide con Crossref: «{titulo_cr}»")
+                    inf.error(f"DOI {clave}", f"el título no coincide con {fuente}: «{titulo_cr}»")
                 if anio_cr and abs(int(anio) - int(anio_cr)) > 1:
-                    inf.error(f"DOI {clave}", f"año {anio} distinto del de Crossref ({anio_cr})")
+                    inf.error(f"DOI {clave}", f"año {anio} distinto del de {fuente} ({anio_cr})")
                 elif anio_cr and int(anio) != int(anio_cr):
-                    inf.aviso(f"DOI {clave}", f"año {anio}; Crossref dice {anio_cr} (impreso vs. en línea)")
-                print(f"  ✓ DOI {clave}")
+                    inf.aviso(f"DOI {clave}", f"año {anio}; {fuente} dice {anio_cr} (impreso vs. en línea)")
+                print(f"  ✓ DOI {clave}" + ("" if fuente == "Crossref" else f" ({fuente})"))
             except Exception as e:  # DOI inexistente (404) o red caída
-                inf.error(f"DOI {clave}", f"no se pudo verificar {r['DOI']} en Crossref: {e}")
+                inf.error(f"DOI {clave}", f"no se pudo verificar {r['DOI']} en Crossref ni en DataCite: {e}")
         elif r.get("URL"):
             try:
                 req = urllib.request.Request(r["URL"], headers=cabeceras)

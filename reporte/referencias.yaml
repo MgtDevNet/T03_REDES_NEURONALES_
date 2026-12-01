@@ -373,3 +373,259 @@ references:
   container-title: "Advances in Neural Information Processing Systems 20 (NIPS 2007)"
   URL: https://proceedings.neurips.cc/paper_files/paper/2007/hash/d7322ed717dedf1eb4e6e52a37ea7bcd-Abstract.html
   verificado: proceedings.neurips.cc, 2026-11-30
+
+# ----------------------------------------------------------------------------- Módulo 2 (conducción distractiva)
+- id: afridi2024
+  type: dataset
+  author:
+    - {family: Afridi, given: Arafat Sahin}
+    - {family: Kafy, given: Arafath}
+    - {family: Moon, given: Nazmun Nessa}
+    - {family: Shakil, given: Md. Shahriar}
+  issued: {date-parts: [[2024]]}
+  title: Multi-class driver behavior image dataset
+  version: "1"
+  publisher: Mendeley Data
+  DOI: 10.17632/mzb4b6dff3.1
+  verificado: DataCite (doi.org), 2026-12-01
+
+- id: afridi2025
+  type: article-journal
+  author:
+    - {family: Afridi, given: Arafat Sahin}
+    - {family: Kafy, given: Arafath}
+    - {family: Moon, given: Nazmun Nessa}
+    - {family: Shakil, given: Md. Shahriar}
+  issued: {date-parts: [[2025]]}
+  title: "A multi-class driver behavior dataset for real-time detection and road safety enhancement"
+  container-title: Data in Brief
+  volume: 60
+  page: "111529"
+  DOI: 10.1016/j.dib.2025.111529
+  verificado: Crossref, 2026-12-01
+
+- id: howard2019
+  type: paper-conference
+  author:
+    - {family: Howard, given: Andrew}
+    - {family: Sandler, given: Mark}
+    - {family: Chu, given: Grace}
+    - {family: Chen, given: Liang-Chieh}
+    - {family: Chen, given: Bo}
+    - {family: Tan, given: Mingxing}
+    - {family: Wang, given: Weijun}
+    - {family: Zhu, given: Yukun}
+    - {family: Pang, given: Ruoming}
+    - {family: Vasudevan, given: Vijay}
+    - {family: Le, given: Quoc V.}
+    - {family: Adam, given: Hartwig}
+  issued: {date-parts: [[2019]]}
+  title: "Searching for MobileNetV3"
+  container-title: "Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)"
+  page: 1314–1324
+  publisher: IEEE
+  DOI: 10.1109/ICCV.2019.00140
+  verificado: "Crossref, 2026-12-01 (orden de autores tomado del artículo en arXiv 1905.02244)"
+
+- id: deng2009
+  type: paper-conference
+  author:
+    - {family: Deng, given: Jia}
+    - {family: Dong, given: Wei}
+    - {family: Socher, given: Richard}
+    - {family: Li, given: Li-Jia}
+    - {family: Li, given: Kai}
+    - {family: Fei-Fei, given: Li}
+  issued: {date-parts: [[2009]]}
+  title: "ImageNet: A large-scale hierarchical image database"
+  container-title: "2009 IEEE Conference on Computer Vision and Pattern Recognition"
+  page: 248–255
+  publisher: IEEE
+  DOI: 10.1109/CVPR.2009.5206848
+  verificado: Crossref, 2026-12-01
+
+- id: bergstra2012
+  type: article-journal
+  author:
+    - {family: Bergstra, given: James}
+    - {family: Bengio, given: Yoshua}
+  issued: {date-parts: [[2012]]}
+  title: "Random search for hyper-parameter optimization"
+  container-title: Journal of Machine Learning Research
+  volume: 13
+  page: 281–305
+  URL: https://www.jmlr.org/papers/v13/bergstra12a.html
+  verificado: jmlr.org, 2026-12-01
+
+- id: ioffe2015
+  type: paper-conference
+  author:
+    - {family: Ioffe, given: Sergey}
+    - {family: Szegedy, given: Christian}
+  issued: {date-parts: [[2015]]}
+  title: "Batch normalization: Accelerating deep network training by reducing internal covariate shift"
+  container-title: "Proceedings of the 32nd International Conference on Machine Learning (PMLR 37)"
+  page: 448–456
+  URL: https://proceedings.mlr.press/v37/ioffe15.html
+  verificado: proceedings.mlr.press, 2026-12-01
+
+- id: loshchilov2017
+  type: paper-conference
+  author:
+    - {family: Loshchilov, given: Ilya}
+    - {family: Hutter, given: Frank}
+  issued: {date-parts: [[2017]]}
+  title: "SGDR: Stochastic gradient descent with warm restarts"
+  container-title: "International Conference on Learning Representations (ICLR 2017)"
+  URL: https://arxiv.org/abs/1608.03983
+  verificado: "arXiv 1608.03983 («ICLR 2017 conference paper»), 2026-12-01"
+
+- id: paszke2019
+  type: paper-conference
+  author:
+    - {family: Paszke, given: Adam}
+    - {family: Gross, given: Sam}
+    - {family: Massa, given: Francisco}
+    - {family: Lerer, given: Adam}
+    - {family: Bradbury, given: James}
+    - {family: Chanan, given: Gregory}
+    - {family: Killeen, given: Trevor}
+    - {family: Lin, given: Zeming}
+    - {family: Gimelshein, given: Natalia}
+    - {family: Antiga, given: Luca}
+    - {family: Desmaison, given: Alban}
+    - {family: Kopf, given: Andreas}
+    - {family: Yang, given: Edward}
+    - {family: DeVito, given: Zachary}
+    - {family: Raison, given: Martin}
+    - {family: Tejani, given: Alykhan}
+    - {family: Chilamkurthy, given: Sasank}
+    - {family: Steiner, given: Benoit}
+    - {family: Fang, given: Lu}
+    - {family: Bai, given: Junjie}
+    - {family: Chintala, given: Soumith}
+  issued: {date-parts: [[2019]]}
+  title: "PyTorch: An imperative style, high-performance deep learning library"
+  container-title: "Advances in Neural Information Processing Systems 32 (NeurIPS 2019)"
+  URL: https://proceedings.neurips.cc/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html
+  verificado: proceedings.neurips.cc, 2026-12-01
+
+- id: adebayo2018
+  type: paper-conference
+  author:
+    - {family: Adebayo, given: Julius}
+    - {family: Gilmer, given: Justin}
+    - {family: Muelly, given: Michael}
+    - {family: Goodfellow, given: Ian}
+    - {family: Hardt, given: Moritz}
+    - {family: Kim, given: Been}
+  issued: {date-parts: [[2018]]}
+  title: "Sanity checks for saliency maps"
+  container-title: "Advances in Neural Information Processing Systems 31 (NeurIPS 2018)"
+  URL: https://proceedings.neurips.cc/paper/2018/hash/294a8ed24b1ad22ec2e7efea049b8737-Abstract.html
+  verificado: proceedings.neurips.cc, 2026-12-01
+
+- id: ribeiro2016
+  type: paper-conference
+  author:
+    - {family: Ribeiro, given: Marco Tulio}
+    - {family: Singh, given: Sameer}
+    - {family: Guestrin, given: Carlos}
+  issued: {date-parts: [[2016]]}
+  title: "“Why should I trust you?”: Explaining the predictions of any classifier"
+  container-title: "Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining"
+  page: 1135–1144
+  publisher: Association for Computing Machinery
+  DOI: 10.1145/2939672.2939778
+  verificado: Crossref, 2026-12-01
+
+- id: selvaraju2017
+  type: paper-conference
+  author:
+    - {family: Selvaraju, given: Ramprasaath R.}
+    - {family: Cogswell, given: Michael}
+    - {family: Das, given: Abhishek}
+    - {family: Vedantam, given: Ramakrishna}
+    - {family: Parikh, given: Devi}
+    - {family: Batra, given: Dhruv}
+  issued: {date-parts: [[2017]]}
+  title: "Grad-CAM: Visual explanations from deep networks via gradient-based localization"
+  container-title: "2017 IEEE International Conference on Computer Vision (ICCV)"
+  page: 618–626
+  publisher: IEEE
+  DOI: 10.1109/ICCV.2017.74
+  verificado: Crossref, 2026-12-01
+
+- id: szegedy2016
+  type: paper-conference
+  author:
+    - {family: Szegedy, given: Christian}
+    - {family: Vanhoucke, given: Vincent}
+    - {family: Ioffe, given: Sergey}
+    - {family: Shlens, given: Jon}
+    - {family: Wojna, given: Zbigniew}
+  issued: {date-parts: [[2016]]}
+  title: "Rethinking the Inception architecture for computer vision"
+  container-title: "2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)"
+  page: 2818–2826
+  publisher: IEEE
+  DOI: 10.1109/CVPR.2016.308
+  verificado: Crossref, 2026-12-01
+
+- id: tan2019
+  type: paper-conference
+  author:
+    - {family: Tan, given: Mingxing}
+    - {family: Le, given: Quoc V.}
+  issued: {date-parts: [[2019]]}
+  title: "EfficientNet: Rethinking model scaling for convolutional neural networks"
+  container-title: "Proceedings of the 36th International Conference on Machine Learning (PMLR 97)"
+  page: 6105–6114
+  URL: https://proceedings.mlr.press/v97/tan19a.html
+  verificado: proceedings.mlr.press, 2026-12-01
+
+- id: zeiler2014
+  type: chapter
+  author:
+    - {family: Zeiler, given: Matthew D.}
+    - {family: Fergus, given: Rob}
+  issued: {date-parts: [[2014]]}
+  title: "Visualizing and understanding convolutional networks"
+  container-title: "Computer Vision – ECCV 2014 (Lecture Notes in Computer Science, vol. 8689)"
+  page: 818–833
+  publisher: Springer
+  DOI: 10.1007/978-3-319-10590-1_53
+  verificado: Crossref, 2026-12-01
+
+- id: zhong2020
+  type: article-journal
+  author:
+    - {family: Zhong, given: Zhun}
+    - {family: Zheng, given: Liang}
+    - {family: Kang, given: Guoliang}
+    - {family: Li, given: Shaozi}
+    - {family: Yang, given: Yi}
+  issued: {date-parts: [[2020]]}
+  title: "Random erasing data augmentation"
+  container-title: Proceedings of the AAAI Conference on Artificial Intelligence
+  volume: 34
+  issue: 7
+  page: 13001–13008
+  DOI: 10.1609/aaai.v34i07.7000
+  verificado: Crossref, 2026-12-01
+
+- id: zhou2016
+  type: paper-conference
+  author:
+    - {family: Zhou, given: Bolei}
+    - {family: Khosla, given: Aditya}
+    - {family: Lapedriza, given: Agata}
+    - {family: Oliva, given: Aude}
+    - {family: Torralba, given: Antonio}
+  issued: {date-parts: [[2016]]}
+  title: "Learning deep features for discriminative localization"
+  container-title: "2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)"
+  page: 2921–2929
+  publisher: IEEE
+  DOI: 10.1109/CVPR.2016.319
+  verificado: Crossref, 2026-12-01

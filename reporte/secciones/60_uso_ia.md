@@ -6,6 +6,47 @@
 
 Se usaron asistentes de IA generativa como apoyo para: (i) la estructura inicial de los scripts de limpieza, del modelado en PyTorch y de las pruebas unitarias; (ii) el diagnóstico de cuellos de botella de cómputo en CPU y GPU; y (iii) la redacción y el formato de reportes y visualizaciones. Todas las métricas, los resultados de entrenamiento (30 semillas en GPU), los cálculos de flota y conductores y las citas normativas se ejecutaron y se contrastaron con fuentes primarias, y se verificaron con 23 pruebas automáticas (`modulo1_demanda/tests/`). Los errores detectados en respuestas de la IA se documentan en la sección de cacería de la alucinación.
 
+## Módulo 2 {#sec-m2-uso-ia}
+
+### Prompt 1
+
+> Hola claude, tengo el nuevo trabajo de mi materia de redes neuronales y algoritmos bioinspirados. Voy a pasarte el pdf y quiero que hagamos énfasis en el objetivo de cada módulo, qué debo de tener en cuenta para un desarrollo teórico y practico perfecto. No desgloses mucho, quiero ideas generales, precisas, intuitivas. Aparte dime cuáles serían los errores comunes y qué debo de evitar hacer en cada uno para que mi trabajo sea impecable
+
+### Respuesta 1 (fragmento del módulo 2)
+
+> **Módulo 2: Conducción distractiva**
+>
+> **Objetivo:** convertir una imagen en una alerta útil. Aquí lo importante es el umbral: una alarma falsa frecuente hace que los conductores ignoren el sistema, y una distracción no detectada es riesgo real.
+>
+> **Para hacerlo bien:**
+>
+> * Parte del hecho de que el dataset ya trae aumento de datos, así que hay mucha casi-duplicación.
+> * La partición debe ser sin fuga, y debes demostrarla (hashing perceptual, agrupación de imágenes similares).
+> * El baseline es regresión logística sobre características de una red congelada.
+> * Compara una CNN desde cero con transfer learning, y usa Grad-CAM para ver si el modelo mira al conductor o al fondo.
+>
+> **Errores a evitar:**
+>
+> * Aumentar o dividir mal, dejando versiones de la misma foto en entrenamiento y prueba. Es el error más grave y deja resultados falsamente excelentes.
+> * Reportar solo exactitud en lugar de F1 macro, precisión y sensibilidad por clase.
+> * Elegir el umbral con el conjunto de prueba (hazlo en validación).
+> * Olvidar la normalización que exige la red preentrenada.
+> * Mostrar Grad-CAM sin interpretarlo, o ignorar que los datos son de Bangladesh y no de Colombia.
+
+### Prompt 2
+
+> Claude, a mi me toco el punto 2, quisiera que me lo expliques de forma muy intuitiva, con ejemplos si es posible. Quiero que sepas que nunca he trabajado con imagenes, así que es algo nuevo para mi
+
+### Respuesta 2 (fragmento)
+
+> **Trampas típicas de principiante**
+>
+> * Olvidar normalizar como lo hizo la red preentrenada.
+> * Evaluar sin poner el modelo en modo evaluación (`model.eval()` en PyTorch), lo que deja el dropout y la batch norm activos.
+> * Aplicar aumento de datos a validación o prueba.
+> * Entrenar muchas épocas sin parada temprana y sobreajustar.
+> * Mostrar Grad-CAM de aciertos únicamente (hay que mostrar también los errores).
+
 ## Módulo 3 {#sec-m3-uso-ia}
 
 En el módulo 3 usamos Claude (en Claude Code) como asistente durante todo el desarrollo: para estudiar la teoría, escribir los scripts, correr los análisis y redactar borradores del informe. Las decisiones las tomamos nosotros, y cada cifra quedó en un script versionado que se puede volver a correr. La @tbl-m3-prompts-principales-modulo resume los prompts que más influyeron en el resultado.

@@ -1,6 +1,6 @@
 # Cacería de la alucinación {#sec-caceria}
 
-> **Pendiente (equipo):** mínimo cinco hallazgos, al menos uno por módulo, que cubran al menos tres categorías (matemáticas, código, datos del mundo real, bibliografía, conceptos). Cada uno con: prompt literal, respuesta de la IA, cómo se sospechó, evidencia, corrección y lección aprendida. El módulo 1 aporta dos (datos del mundo real y código) y el módulo 3, nueve.
+> **Pendiente (equipo):** mínimo cinco hallazgos, al menos uno por módulo, que cubran al menos tres categorías (matemáticas, código, datos del mundo real, bibliografía, conceptos). Cada uno con: prompt literal, respuesta de la IA, cómo se sospechó, evidencia, corrección y lección aprendida. El módulo 1 aporta dos (datos del mundo real y código), el módulo 2, tres (código y datos) y el módulo 3, nueve.
 
 ## Módulo 1 {#sec-m1-caceria}
 
@@ -21,6 +21,35 @@
 4. **Evidencia:** en 2025 la Pascua cayó el 20 de abril; el Sagrado Corazón (Pascua + 68 días, trasladado al lunes siguiente según la Ley 51 de 1983 [@ley51_1983]) cayó el **lunes 30 de junio de 2025**, el mismo lunes al que se trasladó San Pedro y San Pablo (29 de junio). `calendario.py` emitía dos filas para esa fecha, mientras `eda_utils.py` omitía San Pedro y San Pablo.
 5. **Corrección:** en `src/calendario.py` se consolidaron los festivos por fecha única, con 0 duplicados (125 filas únicas en `festivos.csv`), y se sincronizó `FESTIVOS_COLOMBIA[2025]` en `src/eda_utils.py`.
 6. **Lección:** las reglas de calendario que dependen de la Pascua producen colisiones reales entre festivos móviles y festivos fijos trasladables; todo generador de tablas de dimensiones debe tener pruebas automáticas de unicidad de la clave primaria.
+
+## Módulo 2 {#sec-m2-caceria}
+
+### Hallazgo 1. Agrupación excesiva con pHash (código y datos)
+
+1. **Fragmento del prompt:** *«Primero tenemos que tener en cuenta el readme que hay ahi».*
+2. **Respuesta de la IA:** la primera implementación aceptaba pares con distancia de Hamming de hasta diez bits en el pHash y agrupaba coincidencias transitivas.
+3. **Cómo se sospechó:** el interior del vehículo podía dominar el hash aunque cambiaran el conductor o la actividad.
+4. **Evidencia:** se hallaron 642.710 pares candidatos, 439.646 con etiquetas distintas. Un solo grupo reunió 6.624 de 7.276 imágenes y la división exploratoria quedó en 429 imágenes de entrenamiento, 68 de validación y 6.779 de prueba.
+5. **Corrección:** se añadió un requisito de correlación de píxeles alineados y se verificaron nuevamente los pares entre particiones (@sec-m2-particion).
+6. **Lección:** al agrupar por componentes conexas, es necesario inspeccionar los tamaños de los grupos y el reparto entre conjuntos. Una cadena de coincidencias débiles puede unir muchas imágenes distintas.
+
+### Hallazgo 2. Una dependencia que no estaba en el proyecto (código)
+
+1. **Prompt literal:** *«Listo, vuelve a pasarme los códigos para ir desarrollando paso a paso y obtener los resultados para mi trabajo».*
+2. **Respuesta de la IA:** el script de entrenamiento de las redes guardaba la tabla de la búsqueda de hiperparámetros con la función `study.trials_dataframe()` de Optuna y su método `to_csv`.
+3. **Cómo se sospechó:** la IA había asegurado que el código estaba probado, pero esa función depende de la librería `pandas`, que no figura en el `requirements.txt` del equipo.
+4. **Evidencia:** al correr el modo de demostración en un entorno instalado solo con `requirements.txt`, las dos primeras configuraciones de la búsqueda terminaron y el programa se detuvo con `ImportError: Tried to import 'pandas' but failed [...] No module named 'pandas'`. El entorno de pruebas de la IA sí tenía `pandas` instalado, por eso el error no apareció allí.
+5. **Corrección:** la tabla se escribe con el módulo `csv` de la biblioteca estándar de Python, sin agregar dependencias. Se verificó repitiendo la demostración en un entorno sin `pandas` (commit `5184545`).
+6. **Lección:** un código «probado» solo lo está en el entorno donde se probó. Hay que verificarlo en un entorno limpio, creado únicamente con las dependencias declaradas; el modo de demostración de menos de dos minutos cumplió justamente esa función.
+
+### Hallazgo 3. Configuraciones fallidas contadas como hechas (código)
+
+1. **Prompt literal:** *«Lo que quiero que hagas es una descripción muy clara del paso a paso para que mi compañera entrene la otra red».*
+2. **Respuesta de la IA:** para que la búsqueda pudiera reanudarse si Colab se desconectaba, el código calculaba las configuraciones pendientes como `trials - len(study.trials)`, es decir, el total pedido menos todas las configuraciones registradas.
+3. **Cómo se sospechó:** Optuna registra también las configuraciones que fallan (por ejemplo, por falta de memoria en la GPU o por un error de red), con el estado `FAIL`. Contarlas como hechas reduce en silencio el número de configuraciones realmente evaluadas.
+4. **Evidencia:** al simular el cuaderno de Colab antes del entrenamiento real, una configuración falló por un error de descarga y quedó registrada en el estudio; al repetir la celda, el código la habría considerado parte del presupuesto y la búsqueda habría terminado con menos configuraciones de las pedidas. Si todas hubieran fallado, el programa se habría detenido con un error poco claro al buscar la mejor configuración.
+5. **Corrección:** solo cuentan las configuraciones con estado `COMPLETE` o `PRUNED`; las fallidas se vuelven a intentar y, si ninguna termina bien, el programa muestra un mensaje explicativo (commit `d448013`).
+6. **Lección:** en procesos que se reanudan, hay que contar lo que realmente terminó bien, no lo que quedó registrado. Los estados de error deben revisarse de forma explícita.
 
 ## Módulo 3 {#sec-m3-caceria}
 

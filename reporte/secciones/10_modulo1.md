@@ -108,7 +108,22 @@ Las métricas (MAE, RMSE, MASE, pérdida cuantílica y cobertura de los interval
 
 ## Modelos y fundamentación matemática
 
-Las bases comunes a las redes de los tres módulos (neurona, activaciones, retropropagación, AdamW y regularización) están en la sección de fundamentación matemática común. Aquí se presentan los modelos propios del módulo.
+Primero se presentan los fundamentos comunes a las tres redes del módulo y después cada modelo.
+
+### Fundamentos de las redes: neurona, activaciones y entrenamiento
+
+1. **Neurona artificial y capa afín.** Una capa densa transforma un vector de entrada $\mathbf{x} \in \mathbb{R}^{d_{\text{in}}}$ mediante pesos $\mathbf{W} \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$, sesgo $\mathbf{b} \in \mathbb{R}^{d_{\text{out}}}$ y una función de activación no lineal $\phi$:
+   $$\mathbf{h} = \phi(\mathbf{W}\mathbf{x} + \mathbf{b})$$
+2. **Funciones de activación empleadas:**
+   * **ReLU** (capas ocultas del MLP): $\text{ReLU}(z) = \max(0, z)$; no se satura para $z > 0$ y reduce el desvanecimiento del gradiente.
+   * **Sigmoide** (compuertas de actualización y reinicio de la GRU): $\sigma(z) = \frac{1}{1 + e^{-z}} \in (0, 1)$; pondera el flujo de memoria.
+   * **Tangente hiperbólica** (estado candidato de la GRU): $\tanh(z) = \frac{e^{z} - e^{-z}}{e^{z} + e^{-z}} \in (-1, 1)$; centra las representaciones recurrentes.
+   * ***Softplus*** (cabeza cuantílica monótona del MLP y la GRU): $\text{softplus}(z) = \log(1 + e^{z}) > 0$; garantiza incrementos positivos entre cuantiles consecutivos.
+3. **Retropropagación y optimización.** Dada una pérdida diferenciable $\mathcal{L}(\boldsymbol{\theta})$, los gradientes $\nabla_{\boldsymbol{\theta}} \mathcal{L}$ se calculan con la regla de la cadena (retropropagación a través del tiempo en las redes recurrentes) y los pesos se actualizan con **AdamW** [@loshchilov2019], que desacopla el decaimiento de pesos ($\lambda$) de los momentos adaptativos de primer y segundo orden:
+   $$\mathbf{m}_t = \beta_1 \mathbf{m}_{t-1} + (1-\beta_1)\mathbf{g}_t, \quad \mathbf{v}_t = \beta_2 \mathbf{v}_{t-1} + (1-\beta_2)\mathbf{g}_t^{\odot 2}, \quad \boldsymbol{\theta}_t = (1 - \eta\lambda)\boldsymbol{\theta}_{t-1} - \eta \frac{\hat{\mathbf{m}}_t}{\sqrt{\hat{\mathbf{v}}_t} + \epsilon}$$
+4. **Regularización y estabilidad.** Se combinan *dropout* [@srivastava2014], decaimiento de pesos, recorte de la norma del gradiente, reducción de la tasa de aprendizaje cuando la validación se estanca y parada temprana sobre la pérdida de validación.
+
+> **Pendiente (equipo):** definir $\hat{\mathbf{m}}_t$ y $\hat{\mathbf{v}}_t$ (corrección de sesgo) y formular cada técnica de regularización.
 
 ### Ingenuo estacional
 

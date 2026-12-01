@@ -2,8 +2,12 @@
 title: "Redes neuronales para una empresa de transporte intermunicipal"
 subtitle: "Pronóstico de demanda, detección de conducción distractiva y recomendación de destinos"
 author:
-  - "Pendiente: nombres completos de los integrantes"
-date: "Diciembre de 2026"
+  - "Juan Manuel Diaz Larrea"
+  - "Kevin Hair González Duarte"
+  - "Manuel Gutierrez Tangarife"
+  - "Mariana Ruiz Zamora"
+  - "Maria Fernanda Valencia Jimenez"
+date: "1 de diciembre de 2026"
 ---
 
 > **Pendiente (equipo):** resumen de 1 párrafo con el problema, lo que se hizo en cada módulo y el hallazgo principal de cada uno.
@@ -15,4 +19,4 @@ date: "Diciembre de 2026"
 - Video promocional: *pendiente*
 - Videos de contribución individual: *pendiente*
 
-Trabajo 3 del curso *Redes neuronales y algoritmos bioinspirados* (semestre 2026-02), Facultad de Minas, Universidad Nacional de Colombia.
+Trabajo 3 del curso *Redes Neuronales y Algoritmos Bio-Inspirados* (semestre 2026-02). Departamento de Ciencias de la Computación y de la Decisión, Facultad de Minas, Universidad Nacional de Colombia, Medellín, Colombia.
