@@ -5,6 +5,8 @@ levantarse localmente con un solo comando y estar publicada (link requerido).
 
 ```
 app/
+├── Inicio.py         # Punto de entrada: menú de páginas
+├── pagina_inicio.py  # Contenido del inicio
 ├── pages/    # Una página por módulo (demanda, conducción, recomendación)
 ├── utils/    # Carga de modelos y funciones compartidas
 └── assets/   # Logos, imágenes de ejemplo, estilos
@@ -40,15 +42,16 @@ streamlit run app/Inicio.py
 
 Pruebas sin navegador: `python app/probar_app.py`.
 
-## Estado (2026-11-26)
+## Estado (2026-12-01)
 
 | Página | Estado |
 |---|---|
-| `Inicio.py` | ✅ Descripción de los tres módulos y enlaces (repositorio; faltan reporte y videos). |
-| `pages/1_Demanda_y_operacion.py` | 🛠️ Muestra «en construcción» hasta que exista `modulo1_demanda/src/predict.py`. |
-| `pages/2_Conduccion_distractiva.py` | 🛠️ Muestra «en construcción» hasta que exista `modulo2_conduccion/src/predict.py`. |
-| `pages/3_Recomendacion_de_destinos.py` | ✅ Cliente existente (historial + K lugares) y cliente nuevo (formulario de preferencias), con el modelo guardado. |
+| `Inicio.py` | Punto de entrada: arma el menú (`st.navigation`) con los títulos de cada página y sus íconos. |
+| `pagina_inicio.py` | Listo. Los tres módulos al mismo nivel: tarjetas, cifras y una sección por módulo con un resultado real de su modelo (pronóstico de Bogotá → Cali y una foto analizada); enlaces (faltan videos). |
+| `pages/1_Demanda_y_operacion.py` | Listo. Pronóstico a 30 días con la GRU guardada (`gru_global.pt`, mejor semilla en validación), 30 días anteriores frente a lo real, flota, conductores y costos; gráficos Plotly y descarga CSV. |
+| `pages/2_Conduccion_distractiva.py` | Listo. Clasifica una foto de ejemplo o subida, marca el umbral de alerta y muestra Grad-CAM y el desempeño del modelo. |
+| `pages/3_Recomendacion_de_destinos.py` | Listo. Cliente existente (historial + K lugares) y cliente nuevo (formulario de preferencias), con el modelo guardado. |
 
-Las páginas de los módulos 1 y 2 detectan solas cuándo existe su `predict.py` con las funciones
-del contrato (`utils/modulos.py`); falta entonces escribir su interfaz. Cada módulo agrega sus
-dependencias a `app/requirements.txt`.
+Cada página detecta sola si existe el `predict.py` de su módulo con las funciones del contrato
+(`utils/modulos.py`); si falta, muestra «en construcción». Cada módulo agrega sus dependencias a
+`app/requirements.txt` (el módulo 1 necesita `plotly` y `pyarrow`).
