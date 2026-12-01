@@ -9,3 +9,6 @@ torch==2.8.0
 torchvision==0.23.0
 PyYAML==6.0.3
 matplotlib==3.10.8
+# Módulo 1 (demanda): lectura parquet y gráficos interactivos
+pyarrow>=18.0.0
+plotly==6.5.0

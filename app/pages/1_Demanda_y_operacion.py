@@ -8,9 +8,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import matplotlib.dates as mdates
-import matplotlib.pyplot as plt
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # carpeta app/, para importar utils
@@ -65,7 +64,7 @@ with st.sidebar:
     )
     opciones_ventana = list(ventanas_ruta.keys()) if ventanas_ruta else list(ventanas.keys())
     ventana_id = st.selectbox(
-        "Ventana de evaluación (30 días)",
+        "Horizonte de pronóstico (30 días)",
         options=opciones_ventana,
         format_func=lambda w: ventanas[w][1],
     )
@@ -136,22 +135,34 @@ params_op = {
     "tiempo_ciclo_horas": float(tiempo_ciclo),
 }
 
-# Dimensionar flota (individual o coordinada ida/regreso)
-ruta_inversa_id = f"{ruta_info['divipola_destino']}_{ruta_info['divipola_origen']}"
-modo_corredor = False
-if coordinar_regreso and bool(ruta_info["tiene_regreso"]) and ruta_inversa_id in set(rutas_df["ruta_id"]):
-    try:
-        pron_rev = mod1.predecir(ruta_id=ruta_inversa_id, fecha_inicio=fecha_inicio, horizonte=len(pron_df))
-        if len(pron_rev) == len(pron_df):
-            flota_df = dimensionar_corredor(pron_df[cuantil], pron_rev[cuantil], params=params_op)
-            flota_df["despachos"] = flota_df["despachos_ciclo"]
-            modo_corredor = True
-        else:
-            flota_df = dimensionar(pron_df[cuantil], params=params_op)
-    except ValueError:
-        flota_df = dimensionar(pron_df[cuantil], params=params_op)
-else:
-    flota_df = dimensionar(pron_df[cuantil], params=params_op)
+# Helper para dimensionar flota de cualquier tabla de pronóstico
+def _calcular_flota(df_pron: pd.DataFrame, f_ini_str: str) -> tuple[pd.DataFrame, bool]:
+    ruta_inv = f"{ruta_info['divipola_destino']}_{ruta_info['divipola_origen']}"
+    if coordinar_regreso and bool(ruta_info["tiene_regreso"]) and ruta_inv in set(rutas_df["ruta_id"]):
+        try:
+            pron_rev = mod1.predecir(ruta_id=ruta_inv, fecha_inicio=f_ini_str, horizonte=len(df_pron))
+            if len(pron_rev) == len(df_pron):
+                fdf = dimensionar_corredor(df_pron[cuantil], pron_rev[cuantil], params=params_op)
+                fdf["despachos"] = fdf["despachos_ciclo"]
+                return fdf, True
+        except ValueError:
+            pass
+    return dimensionar(df_pron[cuantil], params=params_op), False
+
+
+flota_df, modo_corredor = _calcular_flota(pron_df, fecha_inicio)
+
+# Ajuste de los 30 días previos (dentro de muestra, con reales e intervalos de confianza)
+fecha_prev_str = (pd.Timestamp(fecha_inicio) - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
+ajuste_df = pd.DataFrame()
+flota_ajuste_df = pd.DataFrame()
+try:
+    cand_aj = mod1.predecir(ruta_id=ruta_id, fecha_inicio=fecha_prev_str, horizonte=30)
+    if cand_aj["real"].notna().any():
+        ajuste_df = cand_aj
+        flota_ajuste_df, _ = _calcular_flota(ajuste_df, fecha_prev_str)
+except ValueError:
+    pass
 
 # Encabezado de ruta y KPIs
 nota_modelo = ""
@@ -166,6 +177,14 @@ st.caption(
     f"{'Corredor Ida + Regreso' if modo_corredor else 'Unidireccional (ciclo simétrico)'}{nota_modelo}"
 )
 
+es_futuro = not pron_df["real"].notna().any()
+if es_futuro:
+    st.info(
+        f"**Pronóstico prospectivo fuera de muestra** (`{pron_df['fecha'].iloc[0]}` a `{pron_df['fecha'].iloc[-1]}`): "
+        "proyección en vivo con la GRU a partir de los 56 días históricos previos hasta el 2026-03-30 y el calendario futuro "
+        "(sin observaciones reales aún)."
+    )
+
 k1, k2, k3, k4, k5 = st.columns(5)
 k1.metric(f"Demanda 30d ({cuantil.upper()})", f"{pron_df[cuantil].sum():,.0f} pax", f"Prom: {pron_df[cuantil].mean():,.0f}/día")
 idx_pico = int(pron_df[cuantil].idxmax())
@@ -174,60 +193,240 @@ k3.metric("Buses / día", f"{flota_df['vehiculos'].mean():.1f}", f"Pico: {int(fl
 k4.metric("Conductores / día", f"{flota_df['conductores'].mean():.1f}", f"Pico: {int(flota_df['conductores'].max())} cond.")
 k5.metric("Costo est. / día", f"${flota_df['costo_total_cop'].mean() / 1e6:.2f} M", "COP (buses + cond.)")
 
-# Gráficos
-col_g1, col_g2 = st.columns([1.35, 1.0])
+# Gráficos interactivos con Plotly
+col_g1, col_g2 = st.columns([1.4, 1.0])
 fechas_dt = pd.to_datetime(pron_df["fecha"])
 
 with col_g1:
-    st.subheader(f"Pronóstico a 30 días — {cuantil.upper()} y bandas de incertidumbre")
-    fig, ax = plt.subplots(figsize=(8.2, 4.0))
-    ax.fill_between(fechas_dt, pron_df["p05"], pron_df["p95"], color="#38bdf8", alpha=0.18, label="IC 90% [P05–P95]")
-    ax.fill_between(fechas_dt, pron_df["p10"], pron_df["p90"], color="#38bdf8", alpha=0.30, label="IC 80% [P10–P90]")
-    ax.plot(fechas_dt, pron_df["p50"], color="#0284c7", lw=2.0, label="P50 (mediana)")
+    st.subheader(f"Serie histórica (30 d ajuste) y pronóstico a 30 días — {cuantil.upper()}")
+    fig = go.Figure()
+
+    # 1) Bloque izquierdo: últimos 30 días reales + ajuste con bandas IC 80% / IC 90%
+    if not ajuste_df.empty:
+        fechas_aj = pd.to_datetime(ajuste_df["fecha"])
+        # Banda IC 90% del ajuste (gris-azulado suave)
+        fig.add_trace(go.Scatter(
+            x=fechas_aj, y=ajuste_df["p95"], mode="lines", line=dict(width=0),
+            showlegend=False, hoverinfo="skip",
+        ))
+        fig.add_trace(go.Scatter(
+            x=fechas_aj, y=ajuste_df["p05"], mode="lines", line=dict(width=0),
+            fill="tonexty", fillcolor="rgba(100, 116, 139, 0.14)",
+            name="IC 90% ajuste [P05–P95]", hoverinfo="skip",
+        ))
+        # Banda IC 80% del ajuste
+        fig.add_trace(go.Scatter(
+            x=fechas_aj, y=ajuste_df["p90"], mode="lines", line=dict(width=0),
+            showlegend=False, hoverinfo="skip",
+        ))
+        fig.add_trace(go.Scatter(
+            x=fechas_aj, y=ajuste_df["p10"], mode="lines", line=dict(width=0),
+            fill="tonexty", fillcolor="rgba(100, 116, 139, 0.24)",
+            name="IC 80% ajuste [P10–P90]", hoverinfo="skip",
+        ))
+        # P50 del ajuste
+        fig.add_trace(go.Scatter(
+            x=fechas_aj, y=ajuste_df["p50"], mode="lines",
+            name="P50 ajuste (30 d)",
+            line=dict(color="#475569", width=1.9, dash="dot"),
+            hovertemplate="%{y:,.0f} pax<extra>P50 ajuste</extra>",
+        ))
+        # Real observado en los 30 días de ajuste
+        fig.add_trace(go.Scatter(
+            x=fechas_aj, y=ajuste_df["real"], mode="lines+markers",
+            name="Real observado (30 d)",
+            line=dict(color="#dc2626", width=2.0),
+            marker=dict(size=4.5, color="#dc2626"),
+            hovertemplate="%{y:,.0f} pax<extra>Real</extra>",
+        ))
+    else:
+        hist_df = (
+            mod1.obtener_historia_reciente(ruta_id=ruta_id, fecha_inicio=fecha_inicio, dias=30)
+            if hasattr(mod1, "obtener_historia_reciente")
+            else pd.DataFrame()
+        )
+        if not hist_df.empty:
+            fig.add_trace(go.Scatter(
+                x=pd.to_datetime(hist_df["fecha"]),
+                y=hist_df["pasajeros_origen"],
+                mode="lines+markers",
+                name="Real observado (30 d)",
+                line=dict(color="#dc2626", width=1.9),
+                marker=dict(size=4.5, color="#dc2626"),
+                hovertemplate="%{y:,.0f} pax<extra>Real</extra>",
+            ))
+
+    # 2) Bloque derecho: 30 días siguientes (pronóstico) con bandas IC 80% / IC 90%
+    fig.add_trace(go.Scatter(
+        x=fechas_dt, y=pron_df["p95"], mode="lines", line=dict(width=0),
+        showlegend=False, hoverinfo="skip",
+    ))
+    fig.add_trace(go.Scatter(
+        x=fechas_dt, y=pron_df["p05"], mode="lines", line=dict(width=0),
+        fill="tonexty", fillcolor="rgba(56, 189, 248, 0.16)",
+        name="IC 90% pronóstico [P05–P95]", hoverinfo="skip",
+    ))
+
+    fig.add_trace(go.Scatter(
+        x=fechas_dt, y=pron_df["p90"], mode="lines", line=dict(width=0),
+        showlegend=False, hoverinfo="skip",
+    ))
+    fig.add_trace(go.Scatter(
+        x=fechas_dt, y=pron_df["p10"], mode="lines", line=dict(width=0),
+        fill="tonexty", fillcolor="rgba(56, 189, 248, 0.30)",
+        name="IC 80% pronóstico [P10–P90]", hoverinfo="skip",
+    ))
+
+    fig.add_trace(go.Scatter(
+        x=fechas_dt, y=pron_df["p50"], mode="lines",
+        name="P50 pronóstico",
+        line=dict(color="#0284c7", width=2.4),
+        hovertemplate="%{y:,.0f} pax<extra>P50 pronóstico</extra>",
+    ))
+
     if cuantil != "p50":
-        ax.plot(fechas_dt, pron_df[cuantil], color="#f59e0b", lw=2.0, ls="--", label=f"Cuantil activo ({cuantil.upper()})")
-    if pron_df["real"].notna().any():
-        ax.plot(fechas_dt, pron_df["real"], color="#dc2626", lw=1.6, marker="o", ms=3.2, label="Real observado")
-    ax.set_ylabel("Pasajeros / día")
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%m-%d"))
-    ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=8, loc="upper right")
-    fig.tight_layout()
-    st.pyplot(fig, width="stretch")
-    plt.close(fig)
+        fig.add_trace(go.Scatter(
+            x=fechas_dt, y=pron_df[cuantil], mode="lines+markers",
+            name=f"Cuantil activo ({cuantil.upper()})",
+            line=dict(color="#f59e0b", width=2.4, dash="dash"),
+            marker=dict(size=4.5, color="#f59e0b"),
+            hovertemplate=f"%{{y:,.0f}} pax<extra>{cuantil.upper()}</extra>",
+        ))
+
+    if not es_futuro:
+        fig.add_trace(go.Scatter(
+            x=fechas_dt, y=pron_df["real"], mode="lines+markers",
+            name="Real (ventana evaluada)",
+            line=dict(color="#b91c1c", width=1.8),
+            marker=dict(size=4.5, color="#b91c1c"),
+            hovertemplate="%{y:,.0f} pax<extra>Real</extra>",
+        ))
+
+    # Línea vertical separando ajuste (30 d) vs pronóstico (30 d)
+    fig.add_vline(x=fechas_dt.iloc[0], line_width=1.5, line_dash="dot", line_color="#334155")
+    fig.add_annotation(
+        x=fechas_dt.iloc[0], y=1.03, yref="paper",
+        text="Inicio pronóstico (30 d siguientes)", showarrow=False,
+        font=dict(size=10.5, color="#334155"),
+        xanchor="left", xshift=5,
+    )
+
+    fig.update_layout(
+        height=450,
+        margin=dict(l=12, r=12, t=30, b=95),
+        hovermode="x unified",
+        yaxis_title="Pasajeros / día",
+        xaxis_title=None,
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.18,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=10.5),
+        ),
+        template="plotly_white",
+    )
+    st.plotly_chart(fig, width="stretch")
 
 with col_g2:
     st.subheader("Flota y conductores requeridos por día")
-    fig2, ax2 = plt.subplots(figsize=(6.4, 4.0))
-    x = range(len(fechas_dt))
-    ax2.bar([i - 0.18 for i in x], flota_df["vehiculos"], width=0.36, color="#22c55e", label="Buses")
-    ax2.bar([i + 0.18 for i in x], flota_df["conductores"], width=0.36, color="#8b5cf6", label="Conductores")
-    step = max(1, len(fechas_dt) // 6)
-    ax2.set_xticks(list(x)[::step])
-    ax2.set_xticklabels([d.strftime("%m-%d") for d in fechas_dt][::step], fontsize=8)
-    ax2.set_ylabel("Unidades / personas")
-    ax2.grid(True, axis="y", alpha=0.25)
-    ax2.legend(fontsize=8.5)
-    fig2.tight_layout()
-    st.pyplot(fig2, width="stretch")
-    plt.close(fig2)
+    fig2 = go.Figure()
+    fig2.add_trace(go.Bar(
+        x=fechas_dt,
+        y=flota_df["vehiculos"],
+        name="Buses",
+        marker_color="#22c55e",
+        customdata=flota_df[["despachos", "costo_total_cop"]].to_numpy(),
+        hovertemplate="<b>%{y:d} buses</b> · %{customdata[0]:d} despachos<br>Costo total: $%{customdata[1]:,.0f} COP<extra>Buses</extra>",
+    ))
+    fig2.add_trace(go.Bar(
+        x=fechas_dt,
+        y=flota_df["conductores"],
+        name="Conductores",
+        marker_color="#8b5cf6",
+        hovertemplate="<b>%{y:d} conductores</b><extra>Conductores</extra>",
+    ))
+    fig2.update_layout(
+        barmode="group",
+        height=450,
+        margin=dict(l=12, r=12, t=30, b=95),
+        hovermode="x unified",
+        yaxis_title="Unidades / personas",
+        xaxis_title=None,
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.18,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=10.5),
+        ),
+        template="plotly_white",
+    )
+    st.plotly_chart(fig2, width="stretch")
 
-# Tabla descargable
-tabla = pd.concat(
+# Dos tablas debajo: (1) Ajuste dentro de la muestra (30 d previos) y (2) Predicciones fuera de la muestra (30 d siguientes)
+st.subheader("Tablas de resultados diarios y descarga CSV")
+tab_pron, tab_ajuste = st.tabs([
+    f"Predicciones fuera de muestra ({pron_df['fecha'].iloc[0]} a {pron_df['fecha'].iloc[-1]})",
+    (
+        f"Ajuste dentro de muestra ({ajuste_df['fecha'].iloc[0]} a {ajuste_df['fecha'].iloc[-1]})"
+        if not ajuste_df.empty
+        else "Ajuste dentro de muestra (no disponible en esta ventana)"
+    ),
+])
+
+cols_base_pron = ["fecha", "p05", "p50", cuantil, "p95"] + ([] if es_futuro else ["real"])
+cols_base_pron = list(dict.fromkeys(cols_base_pron))
+tabla_pron = pd.concat(
     [
-        pron_df[["fecha", "p05", "p50", cuantil, "p95", "real"]].loc[:, ~pd.Index(["fecha", "p05", "p50", cuantil, "p95", "real"]).duplicated()],
+        pron_df[cols_base_pron].reset_index(drop=True),
         flota_df[["despachos", "vehiculos", "conductores", "vueltas_dia", "costo_total_cop"]].reset_index(drop=True),
     ],
     axis=1,
 )
-with st.expander("Ver programación operativa diaria y descargar CSV", expanded=False):
-    st.dataframe(tabla, width="stretch", hide_index=True)
+
+with tab_pron:
+    st.dataframe(tabla_pron, width="stretch", hide_index=True)
     st.download_button(
-        "Descargar programación en CSV",
-        data=tabla.to_csv(index=False).encode("utf-8"),
-        file_name=f"programacion_{ruta_id}_{ventana_id}_{cuantil}.csv",
+        "Descargar predicciones fuera de muestra (CSV)",
+        data=tabla_pron.to_csv(index=False).encode("utf-8"),
+        file_name=f"predicciones_fuera_muestra_{ruta_id}_{ventana_id}_{cuantil}.csv",
         mime="text/csv",
     )
+
+with tab_ajuste:
+    if not ajuste_df.empty:
+        cols_aj = list(dict.fromkeys(["fecha", "real", "p05", "p50", cuantil, "p95"]))
+        tabla_aj = pd.concat(
+            [
+                ajuste_df[cols_aj].reset_index(drop=True),
+                flota_ajuste_df[["despachos", "vehiculos", "conductores", "costo_total_cop"]].reset_index(drop=True),
+            ],
+            axis=1,
+        )
+        tabla_aj["error_abs_p50"] = (tabla_aj["real"] - tabla_aj["p50"]).abs().round(1)
+        tabla_aj["en_ic90"] = (tabla_aj["real"] >= tabla_aj["p05"]) & (tabla_aj["real"] <= tabla_aj["p95"])
+        mae_aj = float(tabla_aj["error_abs_p50"].mean())
+        cob_aj = float(tabla_aj["en_ic90"].mean() * 100.0)
+        st.caption(
+            f"**Resumen del ajuste (últimos 30 días observados):** "
+            f"MAE (P50) = **{mae_aj:,.1f} pax/día** · Cobertura IC 90 % = **{cob_aj:.1f} %**"
+        )
+        st.dataframe(tabla_aj, width="stretch", hide_index=True)
+        st.download_button(
+            "Descargar ajuste dentro de muestra (CSV)",
+            data=tabla_aj.to_csv(index=False).encode("utf-8"),
+            file_name=f"ajuste_dentro_muestra_{ruta_id}_{fecha_prev_str}_{cuantil}.csv",
+            mime="text/csv",
+        )
+    else:
+        st.info(
+            "Para esta ventana de evaluación no hay 56 días históricos continuos previos al bloque de ajuste de 30 días "
+            "(corte estructural de diciembre de 2025). Selecciona el pronóstico futuro (`31 mar – 29 abr 2026`) o las "
+            "ventanas de octubre/noviembre 2025 para ver ambas tablas."
+        )
 
 st.caption(
     "Parámetros operativos cargados desde `modulo1_demanda/configs/operacion.yaml` "
