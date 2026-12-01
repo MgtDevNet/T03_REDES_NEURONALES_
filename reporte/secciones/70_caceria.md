@@ -1,7 +1,5 @@
 # Cacería de la alucinación {#sec-caceria}
 
-> **Pendiente (equipo):** mínimo cinco hallazgos, al menos uno por módulo, que cubran al menos tres categorías (matemáticas, código, datos del mundo real, bibliografía, conceptos). Cada uno con: prompt literal, respuesta de la IA, cómo se sospechó, evidencia, corrección y lección aprendida. El módulo 1 aporta dos (datos del mundo real y código), el módulo 2, tres (código y datos) y el módulo 3, nueve.
-
 ## Módulo 1 {#sec-m1-caceria}
 
 ### Hallazgo 1. Norma equivocada sobre la jornada de los conductores (datos del mundo real)
@@ -62,12 +60,8 @@ Tabla: Resumen de los hallazgos del módulo 3 {#tbl-m3-resumen-hallazgos-modulo}
 | 1 | «Las preferencias no tienen relación con las visitas», y luego «la relación es significativa» | Datos del mundo real (características del conjunto) | Alta |
 | 2 | Correlación nota–popularidad reportada de forma incompleta | Datos del mundo real | Baja |
 | 3 | Propuesta de un «hallazgo» que no cumple la definición del enunciado | Ninguna de las categorías (interpretación del enunciado) | Media |
-| 4 | Propuso «escoger el dataset» cuando el enunciado ya lo fija | Datos del mundo real | Baja |
-| 5 | Hipótesis enunciadas con dirección («más») contrastadas con pruebas sin dirección | Matemáticas (estadística) | Media |
-| 6 | Afirmaciones del informe que no coincidían con sus propias tablas | Datos del mundo real (resultados del trabajo) | Media |
-| 7 | «Confirmar con 30 semillas» como si bastara para comparar modelos | Conceptos (estadística) | Alta |
-| 8 | La cobertura de la factorización interpretada como una virtud («reparte más») | Conceptos (interpretación de un resultado) | Media |
-| 9 | Referencia con año y conferencia imprecisos (Probabilistic Matrix Factorization) | Bibliografía | Baja |
+| 4 | La cobertura de la factorización interpretada como una virtud («reparte más») | Conceptos (interpretación de un resultado) | Media |
+| 5 | Referencia con año y conferencia imprecisos (Probabilistic Matrix Factorization) | Bibliografía | Baja |
 
 Nota. Elaboración propia a partir de la conversación de desarrollo del 23 al 26-nov-2026.
 
@@ -141,108 +135,7 @@ Corrección
 Lección
 :   Leer la definición exacta de cada entregable en la fuente primaria (el enunciado) antes de aceptar una propuesta de la IA sobre cómo cumplirlo.
 
-### Hallazgo 4. Propuso escoger un dataset que ya estaba fijado
-
-Prompt (literal)
-
-:   > Hola, recuerdas donde nos quedamos?
-
-Respuesta de la IA
-
-:   > Arrancar el **módulo 3 (recomendación)**: revisar el enunciado en `docs/instrucciones_trabajo_3.pdf`, escoger el dataset y montar el modelo de referencia.
-
-Cómo se sospechó
-:   La propia IA lo notó en el turno siguiente, al leer el README del módulo y el enunciado.
-
-Evidencia
-:   El enunciado (p. 5) dice «Usarán el conjunto *Travel Recommendation Dataset* \[…\] publicado en Kaggle por Aman Mehra», y el README del módulo, escrito en la sesión anterior, ya lo citaba.
-
-Corrección
-:   «El dataset no hay que escogerlo: el enunciado fija el *Travel Recommendation Dataset*.»
-
-Lección
-:   Antes de proponer próximos pasos, verificar qué está ya decidido en el repositorio y en el enunciado.
-
-### Hallazgo 5. Hipótesis que no coincidían con la prueba usada
-
-Prompt (literal)
-
-:   > sigamos con el análisi descriptivo
-
-Respuesta de la IA
-
-:   Planteó seis hipótesis y las resumió en una tabla con la columna «¿Se sostiene?», sin escribir H₀ ni H₁:
-
-    > H2. Con niños eligen más playa y naturaleza — no (de hecho, un poco menos)\
-    > H5. Mayor `Popularity` atrae más interacciones — no (ρ = −0,01)
-
-Cómo se sospechó
-:   Al revisar el borrador pedimos mostrar de forma explícita la hipótesis nula, la alternativa y la prueba de cada fila («no se muestra explícitamente las hipótesis nula y alternativa ni que prueba se usa»). Al escribirlas, la hipótesis enunciada y lo que la prueba contrasta no coincidían.
-
-Evidencia
-:   \(a\) La hipótesis 2 afirma una dirección («**más** playa y naturaleza»), pero se contrastó con un chi-cuadrado de independencia con/sin niños × tipo (χ² = 6,13; gl = 4), que detecta cualquier diferencia en el reparto de los 5 tipos y no distingue si es «más» o «menos». (b) La hipótesis 5 afirma «mayor `Popularity` → **más** interacciones», pero la correlación de Spearman se calculó bilateral (H₁: ρ ≠ 0). (c) La tabla no mostraba H₀ ni H₁, así que el desajuste no se veía. Código: `src/descriptivo.py`, función `s4_hipotesis`; resultados en `results/descriptivo/tabla_04.csv`.
-
-Corrección
-:   La @tbl-m3-hipotesis-sobre-preferencias ahora escribe H₀ y H₁ tal como las contrasta cada prueba (por ejemplo, en la hipótesis 2: «el tipo visitado es independiente de viajar con niños» frente a «depende»), junto con el estadístico, el p-valor, el p-valor corregido y la decisión. Las conclusiones no cambian: en las seis no hay evidencia suficiente para rechazar H₀, y en la hipótesis 2 el dato va incluso en la dirección contraria (38,9 % con niños frente a 41,1 % sin niños).
-
-Lección
-:   Escribir H₀ y H₁ *antes* de elegir la prueba, y comprobar que la prueba contraste exactamente esa alternativa (con dirección o sin ella). Una tabla de «¿se sostiene?» sin hipótesis explícitas esconde este tipo de error.
-
-### Hallazgo 6. Afirmaciones del informe que no coincidían con sus propias tablas
-
-Prompt (literal)
-
-:   > si
-
-    (respuesta a «¿Escribo la sección del informe?», tras entrenar la red).
-
-Respuesta de la IA
-
-:   En la @sec-m3-resultados-red escribió:
-
-    > La red es el único modelo que queda por encima del azar en las dos métricas por lugar, pero por poco
-
-    y en la conclusión, que la red era «la única que puede recomendar a un perfil nuevo».
-
-Cómo se sospechó
-:   Antes de seguir con la tarea 6 pedimos verificar todo el informe («puedes verificar los datos del informe que llevamos hasta el momento? que no este nada mal o malas interpretaciones»). La IA escribió un script que recalcula las cifras y las compara con el texto (`src/verificar_informe.py`).
-
-Evidencia
-:   En la propia @tbl-m3-red-dos-torres, la factorización también queda por encima del azar en las dos métricas por lugar (60,4 % frente a 60 % y 20,4 % frente a 20 %). La popularidad y el azar también pueden recomendar a un perfil nuevo, aunque no de forma personalizada. La misma revisión encontró otros tres desajustes menores: un tiempo de cómputo (25 s escrito, 23 s en el archivo de resultados), una frase que decía que un texto aparecía «igual de seguido» en dos lugares con conteos de 63 y 80, y un p-valor de la @tbl-m3-predice-lugar-destino sin corregir aunque se habían probado 3 predictores.
-
-Corrección
-:   «La red es la que más se aleja del azar en las dos métricas por lugar, pero por poco», «la única que personaliza la recomendación para un perfil nuevo», 23 s, los conteos explícitos y el p-valor corregido (≈ 0,03).
-
-Lección
-:   Las frases que resumen una tabla («el único», «igual», «ninguno») son las que más fallan: hay que comprobarlas contra la tabla, idealmente con un script que se pueda volver a correr cuando el informe cambie.
-
-### Hallazgo 7. «Confirmar con 30 semillas» como si bastara para comparar modelos
-
-Prompt (literal)
-
-:   > sigamos con el análisi descriptivo
-
-Respuesta de la IA
-
-:   En la conclusión de la tarea 2 escribió:
-
-    > cualquier diferencia pequeña debe confirmarse con las 30 semillas antes de afirmarse
-
-    y en la @sec-m3-implicaciones, «compararemos con 30 semillas antes de afirmar que un modelo es mejor que otro».
-
-Cómo se sospechó
-:   En la tarea 4, los intervalos entre semillas del azar (0,77–1,06) y de la popularidad (1,07–1,24) no se solapaban, lo que sugería que la popularidad ganaba; la prueba binomial decía lo contrario. Al verificar el informe, la frase de la tarea 2 resultó contradecir el recuadro de la @sec-m3-resultados-ref.
-
-Evidencia
-:   Las semillas solo miden la variación del entrenamiento y de los desempates, con los mismos 606 usuarios siempre. Con 606 usuarios, el error por muestreo de HitRate@10 es de unos 0,40 puntos, mayor que la diferencia entre popularidad y azar (0,25); la prueba binomial da p-valor = 0,41 (@tbl-m3-modelos-referencia-prueba). Confirmar «con 30 semillas» habría llevado a afirmar que la popularidad supera al azar.
-
-Corrección
-:   «…debe confirmarse con 30 semillas y con pruebas que tratan a los usuarios evaluados como muestra». Desde la tarea 4, toda comparación entre modelos lleva una prueba binomial o pareada por usuario.
-
-Lección
-:   La variación entre semillas y la variación por muestreo de usuarios son fuentes de incertidumbre distintas; para afirmar que un modelo es mejor hay que considerar las dos.
-
-### Hallazgo 8. La cobertura de la factorización interpretada como una virtud
+### Hallazgo 4. La cobertura de la factorización interpretada como una virtud
 
 Prompt (literal)
 
@@ -266,7 +159,7 @@ Corrección
 Lección
 :   Antes de interpretar una métrica como buena, hay que mirar por qué el modelo produce ese número. Una cobertura alta puede venir de recomendar justo lo que el modelo menos conoce.
 
-### Hallazgo 9. Referencia con año y conferencia imprecisos
+### Hallazgo 5. Referencia con año y conferencia imprecisos
 
 Prompt (literal)
 
@@ -298,4 +191,3 @@ El enunciado pide documentar también las verificaciones. Estas confirmaron lo q
 - La forma de Poisson como referencia del azar: el ajuste por destino da p-valor = 0,998 (`results/descriptivo/tabla_01.csv`).
 - La partición: las verificaciones automáticas de `src/preprocesar.py` no encontraron fugas.
 
-**Pendiente de verificar (categoría «Bibliografía»).** Las referencias del documento de teoría del módulo las propuso la IA y todavía no se han contrastado con su fuente primaria (DOI, volumen, páginas). Hay que hacerlo antes de entregar; si alguna falla, es un hallazgo nuevo.
