@@ -122,3 +122,7 @@ dt { color: var(--petroleo); }
 @media (prefers-color-scheme: dark) { dt { color: var(--menta); } }
 code { background: #e3f1ee; }
 @media (prefers-color-scheme: dark) { code { background: var(--caja); } }
+
+/* Marca TravesIA en el título, igual que en la app: logo, «Traves» en blanco e «IA» en coral. */
+header h1.title .marca-logo { height: 1.15em; width: auto; vertical-align: -.18em; margin-right: .35em; }
+header h1.title .marca-ia { color: var(--coral); }

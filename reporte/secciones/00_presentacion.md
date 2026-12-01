@@ -1,5 +1,6 @@
 ---
-title: "TravesIA: redes neuronales para planear, cuidar y recomendar en el transporte"
+title: "<img class=\"marca-logo\" src=\"app/assets/logo.svg\" alt=\"\">Traves<span class=\"marca-ia\">IA</span>: redes neuronales para planear, cuidar y recomendar en el transporte"
+pagetitle: "TravesIA: redes neuronales para planear, cuidar y recomendar en el transporte"
 subtitle: "Pronóstico de demanda, detección de conducción distractiva y recomendación de destinos"
 author:
   - "Juan Manuel Diaz Larrea"
