@@ -63,6 +63,15 @@ def probar_modulo2():
             assert a.success and not a.exception
             a.radio[0].set_value("Subir mi foto").run()
             assert not a.exception
+            # Una foto subida se analiza, pero su resultado vive solo en la sesión (no en el caché compartido).
+            foto = next((Path(tmp) / "data/processed/ejemplos").glob("*.jpg")).read_bytes()
+            a.file_uploader[0].upload("mi_foto.jpg", foto, "image/jpeg").run()
+            assert not a.exception and (a.error or a.success), "la foto subida debe analizarse"
+            assert "m2_subida" in a.session_state, "el resultado de la foto subida debe quedar en la sesión"
+            a.slider[0].set_value(0.0).run()        # mover el umbral no vuelve a analizar ni falla
+            assert a.error and not a.exception
+            a.radio[0].set_value("Usar una foto de ejemplo").run()
+            assert "m2_subida" not in a.session_state, "al volver a los ejemplos se descarta la foto subida"
         finally:
             predict.configurar(predict.ROOT)
     return estado

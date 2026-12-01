@@ -61,8 +61,20 @@ EJEMPLOS = sorted(p for p in (BASE / "data/processed/ejemplos").glob("*") if p.s
 
 
 @st.cache_data(show_spinner="Analizando la imagen…")
-def analizar(bytes_imagen):
-    return predict.analizar(Image.open(io.BytesIO(bytes_imagen)))
+def analizar_ejemplo(ruta):
+    """Solo las fotos de ejemplo del repositorio van al caché compartido del servidor."""
+    with Image.open(ruta) as imagen:
+        return predict.analizar(imagen)
+
+
+def analizar_subida(archivo):
+    """Las fotos que sube el usuario NO van al caché compartido: el resultado vive solo en su sesión
+    (lo reemplaza la siguiente foto y se borra al cerrar la pestaña) y nada se escribe en disco."""
+    guardado = st.session_state.get("m2_subida")
+    if guardado is None or guardado[0] != archivo.file_id:
+        with st.spinner("Analizando la imagen…"):
+            st.session_state["m2_subida"] = (archivo.file_id, predict.analizar(Image.open(io.BytesIO(archivo.getvalue()))))
+    return st.session_state["m2_subida"][1]
 
 
 def nombre_ejemplo(ruta):
@@ -76,18 +88,21 @@ opciones = (["Usar una foto de ejemplo"] if EJEMPLOS else []) + ["Subir mi foto"
 fuente = st.radio("Imagen", opciones, horizontal=True, label_visibility="collapsed")
 if fuente == "Usar una foto de ejemplo":
     ruta = st.selectbox("Foto de ejemplo", EJEMPLOS, format_func=nombre_ejemplo)
+    st.session_state.pop("m2_subida", None)  # al volver a los ejemplos se descarta el resultado de la foto subida
     datos = ruta.read_bytes()
+    r = analizar_ejemplo(str(ruta))
 else:
     archivo = st.file_uploader("Sube una foto del conductor", type=FORMATOS)
     if archivo is None:
-        st.caption("La foto no se guarda: solo se usa para el análisis.")
+        st.session_state.pop("m2_subida", None)
+        st.caption("La foto no se guarda: solo se usa para el análisis mientras tienes esta página abierta.")
         creditos(["conductor"])
         st.stop()
     datos = archivo.getvalue()
+    r = analizar_subida(archivo)
     st.caption("El modelo se entrenó con fotos de conductores de carros y buses tomadas con celular en Dhaka "
                "(Bangladesh). Con cámaras, cabinas o encuadres muy distintos puede equivocarse más.")
 
-r = analizar(datos)
 umbral = st.slider("Umbral de alerta", 0.0, 1.0, float(ALERTAS["umbral_recomendado"]), 0.01,
                    help="Se alerta si la probabilidad de las clases riesgosas supera este valor. "
                         f"El umbral recomendado por el módulo 2 es {ALERTAS['umbral_recomendado']:.2f}.")
