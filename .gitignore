@@ -20,3 +20,6 @@ venv/
 # Sistema
 *:Zone.Identifier
 .DS_Store
+
+# Reporte: el HTML se genera con python reporte/construir.py
+reporte/blog/

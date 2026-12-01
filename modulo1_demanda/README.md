@@ -55,4 +55,22 @@ python -m modulo1_demanda.src.preguntas_negocio
 streamlit run app/app.py
 ```
 
+### Datos: qué está en GitHub y qué no
+
+```
+datos.gov.co ──extract_data.py──► data/raw/operacion_pasajeros.parquet   (≈203 MB, NO está en GitHub)
+                                          │
+                                   build_dataset.py
+                                          ▼
+                              data/processed/series_diarias.parquet      (≈6,8 MB, SÍ está en GitHub)
+                              + rutas.csv, calendario_diario.csv, festivos.csv, divipola.csv
+                                          │
+                     MLP, GRU, DeepAR, modelos de referencia, predict.py, app
+```
+
+* **Para entrenar, predecir o usar la app basta con clonar el repositorio**: todo lo que va después de `build_dataset.py` lee `data/processed/`, que sí está versionado.
+* **El archivo crudo solo hace falta** para `src/extract_data.py`, `src/build_dataset.py` y los notebooks `01_extraccion_y_exploracion` y `02_familiarizacion_y_filtros`. No se sube porque GitHub rechaza archivos de más de 100 MB; el `.gitignore` excluye `modulo*/data/raw/*`.
+* **Cómo obtenerlo:** descargarlo de nuevo con `python modulo1_demanda/src/extract_data.py` (conjunto `eh75-8ah6` de datos.gov.co) o pedir la copia del equipo y ponerla en `data/raw/`.
+* **Advertencia de reproducibilidad:** el conjunto de datos.gov.co se sigue actualizando. Una descarga nueva puede traer fechas posteriores a las del informe, y al correr `build_dataset.py` se sobrescribiría `series_diarias.parquet` con otros datos. Para reproducir los resultados publicados, usar el `data/processed/` del repositorio y no regenerarlo.
+
 Para detalles específicos de cada arquitectura neuronal, véanse [README_MLP.md](README_MLP.md), [README_DEEPAR.md](README_DEEPAR.md) y [docs/NOTAS_TECNICAS_MODULO1.md](docs/NOTAS_TECNICAS_MODULO1.md).

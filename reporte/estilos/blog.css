@@ -1,0 +1,66 @@
+/* Apariencia del reporte técnico (entrada de blog). Se incrusta en blog/index.html al construir. */
+:root {
+  --fondo: #fbfaf7; --texto: #1f2328; --suave: #5b636e; --linea: #dcd8cf;
+  --acento: #0f6b5c; --caja: #f1efe9; --enlace: #0b5d8f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #15181c; --texto: #e4e2dd; --suave: #9aa1ab; --linea: #343a42;
+    --acento: #5cc4ae; --caja: #1d2126; --enlace: #7cb8e6;
+  }
+  .figura img { background: #fff; border-radius: 4px; }
+}
+html { background: var(--fondo); }
+body {
+  max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 6rem;
+  font: 1.08rem/1.7 Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  color: var(--texto); background: var(--fondo); hyphens: auto;
+}
+h1, h2, h3, h4, #TOC, .figura > p:first-child, .tabla > p:first-child, table, figcaption, .subtitle, .author, .date {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+h1, h2, h3, h4 { line-height: 1.25; margin: 2.4em 0 .6em; }
+h1 { font-size: 1.9rem; border-bottom: 2px solid var(--acento); padding-bottom: .3em; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.15rem; }
+header#title-block-header { margin-bottom: 2.5rem; }
+header h1.title { font-size: 2.3rem; border: 0; margin: 0 0 .3em; }
+.subtitle { font-size: 1.2rem; color: var(--suave); margin: 0 0 1em; }
+.author, .date { color: var(--suave); margin: .1em 0; font-size: .95rem; }
+a { color: var(--enlace); text-underline-offset: .15em; }
+#TOC { background: var(--caja); border: 1px solid var(--linea); border-radius: 8px; padding: 1rem 1.4rem; font-size: .92rem; }
+#TOC ul { padding-left: 1.1rem; margin: .2em 0; }
+#TOC > ul { padding-left: 0; list-style: none; }
+.header-section-number { color: var(--acento); margin-right: .4em; }
+
+/* Figuras y tablas en formato APA 7: número en negrita, título en cursiva, contenido y nota. */
+.figura, .tabla { margin: 2.2rem 0; }
+.figura > p:first-child, .tabla > p:first-child { margin: 0; font-size: .95rem; }
+.figura > p:nth-child(2), .tabla > p:nth-child(2) { margin: .1em 0 .7em; }
+.figura img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.figura > p:last-child, .tabla > p:last-child { font-size: .9rem; color: var(--suave); line-height: 1.5; margin-top: .6em; }
+:target { scroll-margin-top: 1rem; }
+.figura:target, .tabla:target { outline: 2px solid var(--acento); outline-offset: 8px; border-radius: 2px; }
+
+table { border-collapse: collapse; width: 100%; font-size: .88rem; line-height: 1.4; display: block; overflow-x: auto; }
+thead th { border-top: 2px solid var(--texto); border-bottom: 1px solid var(--texto); }
+tbody tr:last-child td { border-bottom: 2px solid var(--texto); }
+th, td { padding: .35em .6em; text-align: left; vertical-align: top; }
+td, th { font-variant-numeric: tabular-nums; }
+
+code { font-size: .88em; background: var(--caja); padding: .08em .3em; border-radius: 4px; }
+pre { background: var(--caja); padding: .9rem 1rem; border-radius: 8px; overflow-x: auto; line-height: 1.45; }
+pre code { background: none; padding: 0; }
+blockquote { margin: 1.2em 0; padding: .2em 1.1em; border-left: 3px solid var(--acento); color: var(--suave); }
+math[display="block"] { margin: 1em 0; overflow-x: auto; }
+hr { border: 0; border-top: 1px solid var(--linea); margin: 3rem 0; }
+
+/* Referencias APA: sangría francesa. */
+#refs .csl-entry { padding-left: 2em; text-indent: -2em; margin-bottom: .7em; }
+#refs a { word-break: break-all; }
+
+/* Listas de definiciones (campos de cada hallazgo de la cacería). */
+dl { margin: 1em 0 1.6em; }
+dt { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 600; font-size: .92rem; color: var(--acento); margin-top: .9em; }
+dd { margin: .2em 0 0 1.2em; }
+dd > blockquote:first-child { margin-top: .3em; }

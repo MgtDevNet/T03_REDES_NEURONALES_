@@ -12,3 +12,4 @@ torch==2.5.1
 requests==2.32.5
 pytest==9.0.2
 streamlit==1.66.1
+pypandoc_binary==1.17  # Pandoc 3.9 para construir el reporte (reporte/construir.py)
