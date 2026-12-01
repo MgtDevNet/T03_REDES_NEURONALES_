@@ -3,9 +3,20 @@
 base = "light"
 primaryColor = "#0e9f8e"
 backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#eef7f5"
+secondaryBackgroundColor = "#ffffff"   # campos de los controles: blancos sobre el fondo de color
 textColor = "#1f2a30"
 font = "sans serif"
+showWidgetBorder = true
+borderColor = "#cfe7e2"
 
 [server]
 headless = true
+
+# Barra lateral oscura con los colores de la marca (la de navegación entre páginas)
+[theme.sidebar]
+backgroundColor = "#0f3d4a"
+secondaryBackgroundColor = "#16505f"
+textColor = "#e3f2f1"
+primaryColor = "#8fe3d6"
+linkColor = "#8fe3d6"
+borderColor = "#1d5a69"

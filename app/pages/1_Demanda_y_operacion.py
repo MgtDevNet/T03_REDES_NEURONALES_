@@ -14,7 +14,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # carpeta app/, para importar utils
 
-from utils.estilo import configurar_pagina, creditos, portada
+from utils.estilo import configurar_pagina, creditos, decimal, fecha_es, miles, nombre_ruta, portada
 from utils.modulos import cargar_modulo, estado_modulo
 
 configurar_pagina("Demanda y operación")
@@ -42,78 +42,116 @@ cfg_op = cargar_config_yaml()
 rutas_df = mod1.cargar_rutas()
 ventanas = mod1.ventanas_disponibles()
 
-# Controles en barra lateral
-with st.sidebar:
-    st.subheader("1. Ruta y ventana")
+# Estilos propios de esta página (encabezado de la ruta, etiquetas y cifras)
+st.markdown(
+    """<style>
+    .m1-ruta {margin: .4rem 0 .2rem 0; font-size: 1.55rem; font-weight: 700; color: #0f3d4a; line-height: 1.2;}
+    .m1-chips {margin: .3rem 0 .8rem 0;}
+    .m1-chip {display: inline-block; font-size: .84rem; padding: 3px 12px; border-radius: 999px;
+              margin: 0 .35rem .35rem 0; background: #eef7f5; color: #0e7490; border: 1px solid #cfe7e2;}
+    .m1-chip b {color: #0f3d4a; font-weight: 600;}
+    .m1-cifras .rumbo-cifra b {font-size: 1.6rem;}
+    .m1-cifras .rumbo-cifra span {display: block; white-space: nowrap;}
+    .m1-cifras .rumbo-cifra small {display: block; font-size: .8rem; color: #6b7a80; margin-top: .15rem;}
+    </style>""",
+    unsafe_allow_html=True,
+)
+
+NIVELES = {
+    "p50": "P50 · mediana",
+    "p75": "P75 · moderado",
+    "p90": "P90 · recomendado",
+    "p95": "P95 · conservador",
+}
+# Nombres cortos de los periodos (el detalle completo va en la ayuda del selector)
+PERIODOS = {
+    "F1_Abr2026_Futuro": "Futuro · 31 mar – 29 abr 2026",
+    "W3_Mar2026_Reciente": "Marzo 2026 · operación reciente",
+    "W2_Nov2025_Puentes": "Oct–nov 2025 · puentes festivos",
+    "W1_Oct2025_Receso": "Octubre 2025 · receso escolar",
+}
+
+# Controles arriba, a lo ancho de la página
+with st.container(border=True, key="caja_controles"):
+    st.markdown("**Ruta y periodo**")
+    c_ruta, c_ventana, c_nivel = st.columns([2.2, 1.9, 1.3])
     opciones_ruta = rutas_df["ruta_id"].tolist()
     etiquetas_ruta = {
-        r.ruta_id: f"{r.ruta_nombre} ({r.dist_linea_recta_km:.0f} km · ~{r.media_pax_origen_dia:.0f} pax/d)"
+        r.ruta_id: f"{nombre_ruta(r.ruta_nombre)} · {r.dist_linea_recta_km:.0f} km"
         for r in rutas_df.itertuples(index=False)
     }
     default_idx = opciones_ruta.index("11001_76001") if "11001_76001" in opciones_ruta else 0
-    ruta_id = st.selectbox(
-        "Ruta intermunicipal",
-        options=opciones_ruta,
-        index=default_idx,
-        format_func=lambda rid: etiquetas_ruta[rid],
-    )
+    with c_ruta:
+        ruta_id = st.selectbox(
+            "Ruta intermunicipal",
+            options=opciones_ruta,
+            index=default_idx,
+            format_func=lambda rid: etiquetas_ruta[rid],
+        )
     ventanas_ruta = (
         mod1.ventanas_disponibles_para_ruta(ruta_id)
         if hasattr(mod1, "ventanas_disponibles_para_ruta")
         else ventanas
     )
     opciones_ventana = list(ventanas_ruta.keys()) if ventanas_ruta else list(ventanas.keys())
-    ventana_id = st.selectbox(
-        "Horizonte de pronóstico (30 días)",
-        options=opciones_ventana,
-        format_func=lambda w: ventanas[w][1],
-    )
+    with c_ventana:
+        ventana_id = st.selectbox(
+            "Periodo a pronosticar (30 días)",
+            options=opciones_ventana,
+            format_func=lambda w: PERIODOS.get(w, ventanas[w][1]),
+            help="El periodo futuro aún no tiene datos reales; los otros tres son las ventanas de prueba del "
+            "modelo y permiten comparar el pronóstico con lo que pasó.",
+        )
     fecha_inicio = ventanas[ventana_id][0]
+    with c_nivel:
+        cuantil = st.selectbox(
+            "Nivel de planeación (cuantil)",
+            options=list(NIVELES),
+            index=2,
+            format_func=NIVELES.get,
+            help="P50 es la mediana; P75, P90 y P95 cubren más demanda (P90: solo se supera 1 de cada 10 días), "
+            "con más buses y más costo.",
+        )
 
-    st.subheader("2. Parámetros operativos")
-    cuantil = st.selectbox(
-        "Cuantil de planeación (nivel de riesgo)",
-        options=["p50", "p75", "p90", "p95"],
-        index=2,
-        format_func=lambda q: {
-            "p50": "P50 — Pronóstico puntual (mediana)",
-            "p75": "P75 — Riesgo moderado",
-            "p90": "P90 — Alta cobertura (recomendado)",
-            "p95": "P95 — Conservador (pico extremo)",
-        }[q],
-    )
-    ocupacion_pct = st.slider(
-        "Ocupación objetivo (%)",
-        min_value=50,
-        max_value=100,
-        value=int(round(cfg_op["operacion"]["ocupacion_objetivo"] * 100)),
-        step=5,
-    )
-    clases_veh = list(cfg_op["vehiculos"].keys())
-    clase_veh = st.selectbox(
-        "Clase de vehículo (operacion.yaml)",
-        options=clases_veh,
-        index=clases_veh.index(cfg_op["operacion"].get("clase_vehiculo_default", "BUS")),
-        format_func=lambda c: (
-            f"{c} ({cfg_op['vehiculos'][c]['capacidad_sillas']} sillas · "
-            f"${cfg_op['vehiculos'][c]['costo_fijo_dia_cop']:,.0f} COP/d)"
-        ),
-    )
-
+    st.markdown("**Operación**")
     ruta_info = rutas_df[rutas_df["ruta_id"] == ruta_id].iloc[0]
     ciclo_est = estimar_tiempo_ciclo_horas(float(ruta_info["dist_linea_recta_km"]))
-    tiempo_ciclo = st.number_input(
-        "Tiempo de ciclo ida y vuelta (horas)",
-        min_value=1.0,
-        max_value=72.0,
-        value=float(ciclo_est),
-        step=0.5,
-    )
-    coordinar_regreso = st.checkbox(
-        "Coordinar par Ida + Regreso (si existe)",
-        value=bool(ruta_info["tiene_regreso"]),
-        disabled=not bool(ruta_info["tiene_regreso"]),
-    )
+    clases_veh = list(cfg_op["vehiculos"].keys())
+    c_ocu, c_veh, c_ciclo, c_reg = st.columns([1.5, 1.9, 1.3, 1.0], vertical_alignment="bottom")
+    with c_ocu:
+        ocupacion_pct = st.slider(
+            "Ocupación objetivo (%)",
+            min_value=50,
+            max_value=100,
+            value=int(round(cfg_op["operacion"]["ocupacion_objetivo"] * 100)),
+            step=5,
+        )
+    with c_veh:
+        clase_veh = st.selectbox(
+            "Clase de vehículo",
+            options=clases_veh,
+            index=clases_veh.index(cfg_op["operacion"].get("clase_vehiculo_default", "BUS")),
+            format_func=lambda c: (
+                f"{c} ({cfg_op['vehiculos'][c]['capacidad_sillas']} sillas · "
+                f"${miles(cfg_op['vehiculos'][c]['costo_fijo_dia_cop'])} COP/día)"
+            ),
+        )
+    with c_ciclo:
+        tiempo_ciclo = st.number_input(
+            "Ciclo ida y vuelta (horas)",
+            min_value=1.0,
+            max_value=72.0,
+            value=float(ciclo_est),
+            step=0.5,
+            format="%.1f",
+        )
+    with c_reg:
+        coordinar_regreso = st.checkbox(
+            "Ida y regreso",
+            value=bool(ruta_info["tiene_regreso"]),
+            disabled=not bool(ruta_info["tiene_regreso"]),
+            help="Dimensiona la flota con la demanda de los dos sentidos del corredor (si existe la ruta de regreso).",
+        )
 
 # Obtener pronóstico en vivo
 try:
@@ -152,7 +190,7 @@ def _calcular_flota(df_pron: pd.DataFrame, f_ini_str: str) -> tuple[pd.DataFrame
 
 flota_df, modo_corredor = _calcular_flota(pron_df, fecha_inicio)
 
-# Ajuste de los 30 días previos (dentro de muestra, con reales e intervalos de confianza)
+# Pronóstico de los 30 días anteriores frente a lo real (fuera de muestra: nunca son días de entrenamiento)
 fecha_prev_str = (pd.Timestamp(fecha_inicio) - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
 ajuste_df = pd.DataFrame()
 flota_ajuste_df = pd.DataFrame()
@@ -164,47 +202,78 @@ try:
 except ValueError:
     pass
 
-# Encabezado de ruta y KPIs
-nota_modelo = ""
-if info_modelo and not info_modelo.get("es_ensamble", False) and modelo_usado.startswith("GRU_Global"):
-    nota_modelo = (
-        " · *Inferencia en vivo con `gru_global.pt` (mejor semilla en validación, semilla 61, MAE = 55.92; "
-        "el informe reporta el ensamble de 30 semillas, MAE = 51.41).*"
-    )
-st.caption(
-    f"**Ruta:** {ruta_info['ruta_nombre']} (`{ruta_id}`) · **Distancia:** {ruta_info['dist_linea_recta_km']:.1f} km · "
-    f"**Modelo activo:** `{modelo_usado}` · **Modo flota:** "
-    f"{'Corredor Ida + Regreso' if modo_corredor else 'Unidireccional (ciclo simétrico)'}{nota_modelo}"
+# Partición del modelo a la que pertenecen los 30 días anteriores (ver tabla de particiones del informe)
+PARTICION_PREVIA = {
+    "2025-09-01": "validación (ago–sep 2025)",
+    "2025-10-01": "prueba W1 (oct 2025)",
+    "2026-03-01": "prueba W3 (mar 2026)",
+}
+particion_prev = PARTICION_PREVIA.get(fecha_prev_str, "fuera del entrenamiento")
+
+# Encabezado de la ruta: nombre grande y etiquetas cortas
+if modelo_usado.startswith("GRU_Global"):
+    semilla = info_modelo["semillas"][0] if info_modelo and info_modelo.get("semillas") else None
+    etiqueta_modelo = f"GRU (semilla {semilla})" if semilla is not None and semilla >= 0 else "GRU"
+else:
+    etiqueta_modelo = "GLM Poisson (respaldo)"
+chips = [
+    ("Distancia", f"{decimal(float(ruta_info['dist_linea_recta_km']))} km en línea recta"),
+    ("Código", ruta_id),
+    ("Flota", "corredor ida + regreso" if modo_corredor else "solo ida (ciclo simétrico)"),
+    ("Modelo", etiqueta_modelo),
+    ("Periodo", f"{fecha_es(pron_df['fecha'].iloc[0])} – {fecha_es(pron_df['fecha'].iloc[-1])}"),
+]
+st.markdown(
+    f'<div class="m1-ruta">{nombre_ruta(ruta_info["ruta_nombre"])}</div><div class="m1-chips">'
+    + "".join(f'<span class="m1-chip">{k}: <b>{v}</b></span>' for k, v in chips)
+    + "</div>",
+    unsafe_allow_html=True,
 )
+if info_modelo and not info_modelo.get("es_ensamble", False) and modelo_usado.startswith("GRU_Global"):
+    st.caption(
+        "La página corre en vivo `gru_global.pt`, la mejor semilla en validación (semilla 61, MAE = 55,92); "
+        "el informe reporta el ensamble de 30 semillas (MAE = 51,41)."
+    )
 
 es_futuro = not pron_df["real"].notna().any()
 if es_futuro:
     st.info(
-        f"**Pronóstico prospectivo fuera de muestra** (`{pron_df['fecha'].iloc[0]}` a `{pron_df['fecha'].iloc[-1]}`): "
-        "proyección en vivo con la GRU a partir de los 56 días históricos previos hasta el 2026-03-30 y el calendario futuro "
-        "(sin observaciones reales aún)."
+        f"**Pronóstico a futuro, del {fecha_es(pron_df['fecha'].iloc[0])} al {fecha_es(pron_df['fecha'].iloc[-1])}.** "
+        f"Todavía no hay datos reales para comparar: la GRU parte de los 56 días anteriores "
+        f"(hasta el {fecha_es(str(pd.Timestamp(pron_df['fecha'].iloc[0]) - pd.Timedelta(days=1)))}) y del calendario.",
+        icon=":material/event_upcoming:",
     )
 
-k1, k2, k3, k4, k5 = st.columns(5)
-k1.metric(f"Demanda 30d ({cuantil.upper()})", f"{pron_df[cuantil].sum():,.0f} pax", f"Prom: {pron_df[cuantil].mean():,.0f}/día")
+# Cifras clave en tarjetas (no se cortan: bajan de línea si no caben)
 idx_pico = int(pron_df[cuantil].idxmax())
-k2.metric("Día pico", f"{pron_df.loc[idx_pico, cuantil]:,.0f} pax", str(pron_df.loc[idx_pico, "fecha"]))
-k3.metric("Buses / día", f"{flota_df['vehiculos'].mean():.1f}", f"Pico: {int(flota_df['vehiculos'].max())} buses")
-k4.metric("Conductores / día", f"{flota_df['conductores'].mean():.1f}", f"Pico: {int(flota_df['conductores'].max())} cond.")
-k5.metric("Costo est. / día", f"${flota_df['costo_total_cop'].mean() / 1e6:.2f} M", "COP (buses + cond.)")
+cifras = [
+    (miles(pron_df[cuantil].sum()), "pasajeros en 30 días",
+     f"{cuantil.upper()} · ≈ {miles(pron_df[cuantil].mean())} por día"),
+    (miles(pron_df.loc[idx_pico, cuantil]), "pasajeros el día pico", fecha_es(pron_df.loc[idx_pico, "fecha"])),
+    (decimal(flota_df["vehiculos"].mean()), "buses por día", f"promedio · pico {int(flota_df['vehiculos'].max())}"),
+    (decimal(flota_df["conductores"].mean()), "conductores por día",
+     f"promedio · pico {int(flota_df['conductores'].max())}"),
+    (f"${decimal(flota_df['costo_total_cop'].mean() / 1e6)} M", "costo por día (COP)", "buses + conductores"),
+]
+st.markdown(
+    '<div class="rumbo-cifras m1-cifras">'
+    + "".join(f'<div class="rumbo-cifra"><b>{v}</b><span>{t}</span><small>{d}</small></div>' for v, t, d in cifras)
+    + "</div>",
+    unsafe_allow_html=True,
+)
 
 # Gráficos interactivos con Plotly
-col_g1, col_g2 = st.columns([1.4, 1.0])
+col_g1, col_g2 = st.container(), st.container()  # uno debajo del otro, a todo el ancho
 fechas_dt = pd.to_datetime(pron_df["fecha"])
 
 with col_g1:
-    st.subheader(f"Serie histórica (30 d ajuste) y pronóstico a 30 días — {cuantil.upper()}")
+    st.subheader(f"30 días anteriores frente a lo real y pronóstico a 30 días — {cuantil.upper()}")
     fig = go.Figure()
 
-    # 1) Bloque izquierdo: últimos 30 días reales + ajuste con bandas IC 80% / IC 90%
+    # 1) Bloque izquierdo: 30 días anteriores (real + pronóstico con intervalos de predicción del 80 % y 90 %)
     if not ajuste_df.empty:
         fechas_aj = pd.to_datetime(ajuste_df["fecha"])
-        # Banda IC 90% del ajuste (gris-azulado suave)
+        # Intervalo de predicción del 90 % (gris azulado suave)
         fig.add_trace(go.Scatter(
             x=fechas_aj, y=ajuste_df["p95"], mode="lines", line=dict(width=0),
             showlegend=False, hoverinfo="skip",
@@ -212,9 +281,9 @@ with col_g1:
         fig.add_trace(go.Scatter(
             x=fechas_aj, y=ajuste_df["p05"], mode="lines", line=dict(width=0),
             fill="tonexty", fillcolor="rgba(100, 116, 139, 0.14)",
-            name="IC 90% ajuste [P05–P95]", hoverinfo="skip",
+            name="Intervalo 90 % anteriores [P05–P95]", hoverinfo="skip",
         ))
-        # Banda IC 80% del ajuste
+        # Intervalo de predicción del 80 %
         fig.add_trace(go.Scatter(
             x=fechas_aj, y=ajuste_df["p90"], mode="lines", line=dict(width=0),
             showlegend=False, hoverinfo="skip",
@@ -222,16 +291,16 @@ with col_g1:
         fig.add_trace(go.Scatter(
             x=fechas_aj, y=ajuste_df["p10"], mode="lines", line=dict(width=0),
             fill="tonexty", fillcolor="rgba(100, 116, 139, 0.24)",
-            name="IC 80% ajuste [P10–P90]", hoverinfo="skip",
+            name="Intervalo 80 % anteriores [P10–P90]", hoverinfo="skip",
         ))
-        # P50 del ajuste
+        # P50 de los 30 días anteriores
         fig.add_trace(go.Scatter(
             x=fechas_aj, y=ajuste_df["p50"], mode="lines",
-            name="P50 ajuste (30 d)",
+            name="P50 anteriores (30 d)",
             line=dict(color="#475569", width=1.9, dash="dot"),
-            hovertemplate="%{y:,.0f} pax<extra>P50 ajuste</extra>",
+            hovertemplate="%{y:,.0f} pax<extra>P50 anteriores</extra>",
         ))
-        # Real observado en los 30 días de ajuste
+        # Real observado en los 30 días anteriores
         fig.add_trace(go.Scatter(
             x=fechas_aj, y=ajuste_df["real"], mode="lines+markers",
             name="Real observado (30 d)",
@@ -256,7 +325,7 @@ with col_g1:
                 hovertemplate="%{y:,.0f} pax<extra>Real</extra>",
             ))
 
-    # 2) Bloque derecho: 30 días siguientes (pronóstico) con bandas IC 80% / IC 90%
+    # 2) Bloque derecho: 30 días siguientes (pronóstico) con intervalos de predicción del 80 % y 90 %
     fig.add_trace(go.Scatter(
         x=fechas_dt, y=pron_df["p95"], mode="lines", line=dict(width=0),
         showlegend=False, hoverinfo="skip",
@@ -264,7 +333,7 @@ with col_g1:
     fig.add_trace(go.Scatter(
         x=fechas_dt, y=pron_df["p05"], mode="lines", line=dict(width=0),
         fill="tonexty", fillcolor="rgba(56, 189, 248, 0.16)",
-        name="IC 90% pronóstico [P05–P95]", hoverinfo="skip",
+        name="Intervalo 90 % pronóstico [P05–P95]", hoverinfo="skip",
     ))
 
     fig.add_trace(go.Scatter(
@@ -274,7 +343,7 @@ with col_g1:
     fig.add_trace(go.Scatter(
         x=fechas_dt, y=pron_df["p10"], mode="lines", line=dict(width=0),
         fill="tonexty", fillcolor="rgba(56, 189, 248, 0.30)",
-        name="IC 80% pronóstico [P10–P90]", hoverinfo="skip",
+        name="Intervalo 80 % pronóstico [P10–P90]", hoverinfo="skip",
     ))
 
     fig.add_trace(go.Scatter(
@@ -302,7 +371,7 @@ with col_g1:
             hovertemplate="%{y:,.0f} pax<extra>Real</extra>",
         ))
 
-    # Línea vertical separando ajuste (30 d) vs pronóstico (30 d)
+    # Línea vertical separando los 30 días anteriores del pronóstico (30 d)
     fig.add_vline(x=fechas_dt.iloc[0], line_width=1.5, line_dash="dot", line_color="#334155")
     fig.add_annotation(
         x=fechas_dt.iloc[0], y=1.03, yref="paper",
@@ -317,6 +386,7 @@ with col_g1:
         hovermode="x unified",
         yaxis_title="Pasajeros / día",
         xaxis_title=None,
+        xaxis=dict(tickformat="%d/%m", hoverformat="%d/%m/%Y"),
         legend=dict(
             orientation="h",
             yanchor="top",
@@ -326,11 +396,12 @@ with col_g1:
             font=dict(size=10.5),
         ),
         template="plotly_white",
+        separators=",.",
     )
     st.plotly_chart(fig, width="stretch")
 
 with col_g2:
-    st.subheader("Flota y conductores requeridos por día")
+    st.subheader(f"Flota y conductores requeridos por día — {cuantil.upper()}")
     fig2 = go.Figure()
     fig2.add_trace(go.Bar(
         x=fechas_dt,
@@ -349,11 +420,12 @@ with col_g2:
     ))
     fig2.update_layout(
         barmode="group",
-        height=450,
+        height=380,
         margin=dict(l=12, r=12, t=30, b=95),
         hovermode="x unified",
         yaxis_title="Unidades / personas",
         xaxis_title=None,
+        xaxis=dict(tickformat="%d/%m", hoverformat="%d/%m/%Y"),
         legend=dict(
             orientation="h",
             yanchor="top",
@@ -363,17 +435,37 @@ with col_g2:
             font=dict(size=10.5),
         ),
         template="plotly_white",
+        separators=",.",
     )
     st.plotly_chart(fig2, width="stretch")
 
-# Dos tablas debajo: (1) Ajuste dentro de la muestra (30 d previos) y (2) Predicciones fuera de la muestra (30 d siguientes)
+# Dos tablas debajo: (1) pronóstico de los 30 días siguientes y (2) pronóstico de los 30 días anteriores frente a lo real
 st.subheader("Tablas de resultados diarios y descarga CSV")
+
+NOMBRES_COLUMNAS = {
+    "fecha": "Fecha", "real": "Real", "p05": "P05", "p10": "P10", "p50": "P50", "p75": "P75", "p90": "P90",
+    "p95": "P95", "despachos": "Despachos", "vehiculos": "Buses", "conductores": "Conductores",
+    "vueltas_dia": "Vueltas por día", "costo_total_cop": "Costo (COP)", "error_abs_p50": "Error P50",
+    "en_intervalo_90": "Dentro del intervalo 90 %",
+}
+
+
+def mostrar_tabla(df: pd.DataFrame) -> None:
+    """Muestra la tabla con nombres en español y cifras redondeadas (sin tocar el CSV descargable)."""
+    vista = df.copy()
+    enteros = [c for c in ("real", "p05", "p10", "p50", "p75", "p90", "p95", "error_abs_p50") if c in vista]
+    vista[enteros] = vista[enteros].round(0)
+    vista = vista.rename(columns=NOMBRES_COLUMNAS)
+    config = {c: st.column_config.NumberColumn(format="localized") for c in vista.columns
+              if c not in ("Fecha", "Dentro del intervalo 90 %", "Vueltas por día")}
+    config["Vueltas por día"] = st.column_config.NumberColumn(format="%.2f")
+    st.dataframe(vista, width="stretch", hide_index=True, column_config=config)
 tab_pron, tab_ajuste = st.tabs([
-    f"Predicciones fuera de muestra ({pron_df['fecha'].iloc[0]} a {pron_df['fecha'].iloc[-1]})",
+    f"Pronóstico de los 30 días siguientes ({pron_df['fecha'].iloc[0]} a {pron_df['fecha'].iloc[-1]})",
     (
-        f"Ajuste dentro de muestra ({ajuste_df['fecha'].iloc[0]} a {ajuste_df['fecha'].iloc[-1]})"
+        f"30 días anteriores frente a lo real ({ajuste_df['fecha'].iloc[0]} a {ajuste_df['fecha'].iloc[-1]})"
         if not ajuste_df.empty
-        else "Ajuste dentro de muestra (no disponible en esta ventana)"
+        else "30 días anteriores frente a lo real (no disponible en esta ventana)"
     ),
 ])
 
@@ -388,11 +480,11 @@ tabla_pron = pd.concat(
 )
 
 with tab_pron:
-    st.dataframe(tabla_pron, width="stretch", hide_index=True)
+    mostrar_tabla(tabla_pron)
     st.download_button(
-        "Descargar predicciones fuera de muestra (CSV)",
+        "Descargar pronóstico de los 30 días siguientes (CSV)",
         data=tabla_pron.to_csv(index=False).encode("utf-8"),
-        file_name=f"predicciones_fuera_muestra_{ruta_id}_{ventana_id}_{cuantil}.csv",
+        file_name=f"pronostico_30d_siguientes_{ruta_id}_{ventana_id}_{cuantil}.csv",
         mime="text/csv",
     )
 
@@ -407,23 +499,24 @@ with tab_ajuste:
             axis=1,
         )
         tabla_aj["error_abs_p50"] = (tabla_aj["real"] - tabla_aj["p50"]).abs().round(1)
-        tabla_aj["en_ic90"] = (tabla_aj["real"] >= tabla_aj["p05"]) & (tabla_aj["real"] <= tabla_aj["p95"])
+        tabla_aj["en_intervalo_90"] = (tabla_aj["real"] >= tabla_aj["p05"]) & (tabla_aj["real"] <= tabla_aj["p95"])
         mae_aj = float(tabla_aj["error_abs_p50"].mean())
-        cob_aj = float(tabla_aj["en_ic90"].mean() * 100.0)
+        cob_aj = float(tabla_aj["en_intervalo_90"].mean() * 100.0)
         st.caption(
-            f"**Resumen del ajuste (últimos 30 días observados):** "
-            f"MAE (P50) = **{mae_aj:,.1f} pax/día** · Cobertura IC 90 % = **{cob_aj:.1f} %**"
+            f"**Pronóstico de los 30 días anteriores frente a lo real** (fuera de muestra: días de {particion_prev}, "
+            f"no usados para ajustar los pesos): MAE (P50) = **{mae_aj:,.1f} pax/día** · "
+            f"Cobertura del intervalo de predicción del 90 % = **{cob_aj:.1f} %**"
         )
-        st.dataframe(tabla_aj, width="stretch", hide_index=True)
+        mostrar_tabla(tabla_aj)
         st.download_button(
-            "Descargar ajuste dentro de muestra (CSV)",
+            "Descargar 30 días anteriores frente a lo real (CSV)",
             data=tabla_aj.to_csv(index=False).encode("utf-8"),
-            file_name=f"ajuste_dentro_muestra_{ruta_id}_{fecha_prev_str}_{cuantil}.csv",
+            file_name=f"pronostico_30d_anteriores_vs_real_{ruta_id}_{fecha_prev_str}_{cuantil}.csv",
             mime="text/csv",
         )
     else:
         st.info(
-            "Para esta ventana de evaluación no hay 56 días históricos continuos previos al bloque de ajuste de 30 días "
+            "Para esta ventana no hay 56 días históricos continuos antes de los 30 días anteriores "
             "(corte estructural de diciembre de 2025). Selecciona el pronóstico futuro (`31 mar – 29 abr 2026`) o las "
             "ventanas de octubre/noviembre 2025 para ver ambas tablas."
         )
