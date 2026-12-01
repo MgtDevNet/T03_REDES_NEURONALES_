@@ -21,7 +21,10 @@ venv/
 *:Zone.Identifier
 .DS_Store
 
-# MÛdulo 2: cachÈ de im·genes, checkpoints de las semillas y salida de la demo
+# Reporte: el HTML se genera con python reporte/construir.py
+reporte/blog/
+
+# M√≥dulo 2: cach√© de im√°genes, checkpoints de las semillas y salida de la demo
 modulo2_conduccion/data/processed/img256/
 modulo2_conduccion/models/checkpoints/
 demo_redes/

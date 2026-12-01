@@ -1,0 +1,330 @@
+# Referencias del reporte técnico (formato CSL-YAML; Pandoc las convierte a APA 7 con estilos/apa-es.csl).
+#
+# Reglas del equipo:
+#   * Una referencia entra aquí SOLO después de verificarla en la fuente primaria (Crossref para DOI,
+#     arXiv, la revista, el Diario Oficial o un normograma oficial). Anotar en «verificado» dónde y cuándo.
+#   * Todo registro lleva DOI (sin https://doi.org/), o URL a la fuente primaria, o ISBN.
+#   * En el texto se cita con [@clave] (parentética) o @clave (narrativa). Ver reporte/README.md.
+#   * Normas colombianas: autor = entidad que la expide; título = número y epígrafe oficial;
+#     publisher = número del Diario Oficial.
+#
+# Para generar una entrada desde un DOI:
+#   curl -LH "Accept: application/vnd.citationstyles.csl+json" https://doi.org/10.xxxx/yyyy
+
+references:
+
+# ----------------------------------------------------------------------------- Artículos y libros
+- id: cho2014
+  type: paper-conference
+  author:
+    - {family: Cho, given: Kyunghyun}
+    - {family: van Merriënboer, given: Bart}
+    - {family: Gulcehre, given: Caglar}
+    - {family: Bahdanau, given: Dzmitry}
+    - {family: Bougares, given: Fethi}
+    - {family: Schwenk, given: Holger}
+    - {family: Bengio, given: Yoshua}
+  issued: {date-parts: [[2014]]}
+  title: "Learning phrase representations using RNN encoder–decoder for statistical machine translation"
+  container-title: "Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+  page: 1724–1734
+  publisher: Association for Computational Linguistics
+  DOI: 10.3115/v1/D14-1179
+  verificado: Crossref, 2026-11-30
+
+- id: hyndman2006
+  type: article-journal
+  author:
+    - {family: Hyndman, given: Rob J.}
+    - {family: Koehler, given: Anne B.}
+  issued: {date-parts: [[2006]]}
+  title: "Another look at measures of forecast accuracy"
+  container-title: International Journal of Forecasting
+  volume: 22
+  issue: 4
+  page: 679–688
+  DOI: 10.1016/j.ijforecast.2006.03.001
+  verificado: Crossref, 2026-11-30
+
+- id: koenker1978
+  type: article-journal
+  author:
+    - {family: Koenker, given: Roger}
+    - {family: Bassett, given: Gilbert, suffix: "Jr."}
+  issued: {date-parts: [[1978]]}
+  title: "Regression quantiles"
+  container-title: Econometrica
+  volume: 46
+  issue: 1
+  page: 33–50
+  DOI: 10.2307/1913643
+  verificado: Crossref (JSTOR), 2026-11-30
+
+- id: loshchilov2019
+  type: paper-conference
+  author:
+    - {family: Loshchilov, given: Ilya}
+    - {family: Hutter, given: Frank}
+  issued: {date-parts: [[2019]]}
+  title: "Decoupled weight decay regularization"
+  container-title: "International Conference on Learning Representations (ICLR 2019)"
+  URL: https://arxiv.org/abs/1711.05101
+  verificado: "arXiv 1711.05101 («Published as a conference paper at ICLR 2019»), 2026-11-30"
+
+- id: mccullagh1989
+  type: book
+  author:
+    - {family: McCullagh, given: Peter}
+    - {family: Nelder, given: John A.}
+  issued: {date-parts: [[1989]]}
+  title: "Generalized linear models"
+  edition: 2
+  publisher: Chapman and Hall
+  ISBN: 978-0-412-31760-6
+  DOI: 10.1007/978-1-4899-3242-6
+  verificado: Crossref (DOI e ISBN de la 2.ª ed.) y Open Library, 2026-11-30
+
+- id: salinas2020
+  type: article-journal
+  author:
+    - {family: Salinas, given: David}
+    - {family: Flunkert, given: Valentin}
+    - {family: Gasthaus, given: Jan}
+    - {family: Januschowski, given: Tim}
+  issued: {date-parts: [[2020]]}
+  title: "DeepAR: Probabilistic forecasting with autoregressive recurrent networks"
+  container-title: International Journal of Forecasting
+  volume: 36
+  issue: 3
+  page: 1181–1191
+  DOI: 10.1016/j.ijforecast.2019.07.001
+  verificado: Crossref, 2026-11-30
+
+- id: srivastava2014
+  type: article-journal
+  author:
+    - {family: Srivastava, given: Nitish}
+    - {family: Hinton, given: Geoffrey}
+    - {family: Krizhevsky, given: Alex}
+    - {family: Sutskever, given: Ilya}
+    - {family: Salakhutdinov, given: Ruslan}
+  issued: {date-parts: [[2014]]}
+  title: "Dropout: A simple way to prevent neural networks from overfitting"
+  container-title: Journal of Machine Learning Research
+  volume: 15
+  issue: 56
+  page: 1929–1958
+  URL: https://jmlr.org/papers/v15/srivastava14a.html
+  verificado: jmlr.org, 2026-11-30
+
+# ----------------------------------------------------------------------------- Conjuntos de datos
+- id: supertransporte2026
+  type: dataset
+  author: [{literal: Superintendencia de Transporte}]
+  issued: {date-parts: [[2026]]}
+  title: "Operación de pasajeros y despacho de vehículos en la modalidad de transporte de pasajeros por carretera"
+  publisher: Datos Abiertos Colombia
+  URL: https://www.datos.gov.co/d/eh75-8ah6
+  verificado: "API de datos.gov.co (eh75-8ah6: nombre, entidad; última actualización 2026-05-03), 2026-11-30"
+
+- id: dane2025
+  type: dataset
+  author: [{literal: Departamento Administrativo Nacional de Estadística}]
+  issued: {date-parts: [[2025]]}
+  title: "DIVIPOLA: Códigos municipios"
+  publisher: Datos Abiertos Colombia
+  URL: https://www.datos.gov.co/d/gdxc-w37w
+  verificado: "API de datos.gov.co (gdxc-w37w: nombre, entidad; última actualización 2025-01-24), 2026-11-30"
+
+# ----------------------------------------------------------------------------- Normas colombianas
+- id: cst1951
+  type: document
+  title: "Código Sustantivo del Trabajo (edición oficial; Decretos 2663 y 3743 de 1950)"
+  issued: {date-parts: [[1951]]}
+  publisher: "Diario Oficial No. 27.622"
+  URL: http://www.secretariasenado.gov.co/senado/basedoc/codigo_sustantivo_trabajo.html
+  verificado: Secretaría del Senado (texto vigente), 2026-11-30
+
+- id: ley51_1983
+  type: document
+  author: [{literal: Congreso de la República de Colombia}]
+  issued: {date-parts: [[1983]]}
+  title: "Ley 51 de 1983: Por la cual se traslada el descanso remunerado de algunos días festivos"
+  publisher: "Diario Oficial No. 36.428"
+  URL: https://apps.procuraduria.gov.co/normograma/compilacion/docs/ley_0051_1983.htm
+  verificado: Normograma de la Procuraduría (22 dic. 1983; D.O. 36.428 del 30 dic. 1983), 2026-11-30
+
+- id: ley1581_2012
+  type: document
+  author: [{literal: Congreso de la República de Colombia}]
+  issued: {date-parts: [[2012]]}
+  title: "Ley Estatutaria 1581 de 2012: Por la cual se dictan disposiciones generales para la protección de datos personales"
+  publisher: "Diario Oficial No. 48.587"
+  URL: http://www.secretariasenado.gov.co/senado/basedoc/ley_1581_2012.html
+  verificado: Secretaría del Senado, 2026-11-30
+
+- id: ley2101_2021
+  type: document
+  author: [{literal: Congreso de la República de Colombia}]
+  issued: {date-parts: [[2021]]}
+  title: "Ley 2101 de 2021: Por medio de la cual se reduce la jornada laboral semanal de manera gradual, sin disminuir el salario de los trabajadores y se dictan otras disposiciones"
+  publisher: "Diario Oficial No. 51.736"
+  URL: http://www.secretariasenado.gov.co/senado/basedoc/ley_2101_2021.html
+  verificado: Secretaría del Senado (art. 3, implementación gradual hasta 42 h), 2026-11-30
+
+- id: ley2466_2025
+  type: document
+  author: [{literal: Congreso de la República de Colombia}]
+  issued: {date-parts: [[2025]]}
+  title: "Ley 2466 de 2025: Por medio de la cual se modifica parcialmente normas laborales y se adopta una reforma laboral para el trabajo decente y digno en Colombia"
+  publisher: "Diario Oficial No. 53.160"
+  URL: http://www.secretariasenado.gov.co/senado/basedoc/ley_2466_2025.html
+  verificado: Secretaría del Senado (art. 11 modifica el art. 161 del CST), 2026-11-30
+
+- id: decreto1373_2007
+  type: document
+  author: [{literal: Presidencia de la República de Colombia}]
+  issued: {date-parts: [[2007]]}
+  title: "Decreto 1373 de 2007: Por el cual se establece una semana de receso estudiantil"
+  publisher: "Diario Oficial No. 46.609"
+  URL: "https://sidn.ramajudicial.gov.co/SIDN/NORMATIVA/TEXTOS_COMPLETOS/5_DECRETOS/DECRETOS%202007/Decreto%201373%20de%202007%20(Por%20el%20cual%20se%20establece%20una%20semana%20de%20receso%20estudiantil).pdf"
+  verificado: "Facsímil del Diario Oficial 46.609, p. 3–4 (firmado por el Presidente y la Ministra de Educación), 2026-11-30"
+
+- id: res1223_2014
+  type: document
+  author: [{literal: Ministerio de Transporte}]
+  issued: {date-parts: [[2014]]}
+  title: "Resolución 1223 de 2014: Por la cual se establecen los requisitos del curso básico obligatorio de capacitación para los conductores de vehículos de carga que transportan mercancías peligrosas y se dicta una disposición"
+  publisher: "Diario Oficial No. 49.152"
+  URL: https://normas.cra.gov.co/gestor/docs/resolucion_mintransporte_1223_2014.htm
+  verificado: Normograma de la CRA (14 may. 2014; D.O. 49.152), 2026-11-30
+
+- id: res40595_2022
+  type: document
+  author: [{literal: Ministerio de Transporte}]
+  issued: {date-parts: [[2022]]}
+  title: "Resolución 20223040040595 de 2022: Por la cual se adopta la metodología para el diseño, implementación y verificación de los Planes Estratégicos de Seguridad Vial y se dictan otras disposiciones"
+  publisher: "Diario Oficial No. 52.102"
+  URL: https://cancilleria.gov.co/normograma/compilacion/docs/resolucion_mintransporte_40595_2022.htm
+  verificado: Normograma de la Cancillería (12 jul. 2022; D.O. 52.102), 2026-11-30
+
+# ----------------------------------------------------------------------------- Módulo 3 (recomendación)
+- id: mehra2024
+  type: dataset
+  author:
+    - {family: Mehra, given: Aman}
+  issued: {date-parts: [[2024]]}
+  title: Travel recommendation dataset
+  publisher: Kaggle
+  URL: https://www.kaggle.com/datasets/amanmehra23/travel-recommendation-dataset
+  verificado: "API de Kaggle (versión 1, 23 de enero de 2024, y descripción del autor), 2026-11-25"
+
+- id: bland1995
+  type: article-journal
+  author:
+    - {family: Bland, given: J. Martin}
+    - {family: Altman, given: Douglas G.}
+  issued: {date-parts: [[1995]]}
+  title: "Multiple significance tests: The Bonferroni method"
+  container-title: BMJ
+  volume: 310
+  issue: 6973
+  page: 170
+  DOI: 10.1136/bmj.310.6973.170
+  verificado: Crossref, 2026-11-25
+
+- id: he2017
+  type: paper-conference
+  author:
+    - {family: He, given: Xiangnan}
+    - {family: Liao, given: Lizi}
+    - {family: Zhang, given: Hanwang}
+    - {family: Nie, given: Liqiang}
+    - {family: Hu, given: Xia}
+    - {family: Chua, given: Tat-Seng}
+  issued: {date-parts: [[2017]]}
+  title: "Neural collaborative filtering"
+  container-title: "Proceedings of the 26th International Conference on World Wide Web"
+  page: 173–182
+  publisher: International World Wide Web Conferences Steering Committee
+  DOI: 10.1145/3038912.3052569
+  verificado: Crossref, 2026-11-25
+
+- id: rendle2009
+  type: paper-conference
+  author:
+    - {family: Rendle, given: Steffen}
+    - {family: Freudenthaler, given: Christoph}
+    - {family: Gantner, given: Zeno}
+    - {family: Schmidt-Thieme, given: Lars}
+  issued: {date-parts: [[2009]]}
+  title: "BPR: Bayesian personalized ranking from implicit feedback"
+  container-title: "Proceedings of the Twenty-Fifth Conference on Uncertainty in Artificial Intelligence (UAI 2009)"
+  page: 452–461
+  URL: https://arxiv.org/abs/1205.2618
+  verificado: arXiv 1205.2618 (UAI 2009, pp. 452–461), 2026-11-25
+
+- id: kingma2015
+  type: paper-conference
+  author:
+    - {family: Kingma, given: Diederik P.}
+    - {family: Ba, given: Jimmy}
+  issued: {date-parts: [[2015]]}
+  title: "Adam: A method for stochastic optimization"
+  container-title: "3rd International Conference on Learning Representations (ICLR 2015)"
+  URL: https://arxiv.org/abs/1412.6980
+  verificado: "arXiv 1412.6980 («Published as a conference paper at the 3rd ICLR, San Diego, 2015»), 2026-11-30"
+
+- id: vandermaaten2008
+  type: article-journal
+  author:
+    - {family: van der Maaten, given: Laurens}
+    - {family: Hinton, given: Geoffrey}
+  issued: {date-parts: [[2008]]}
+  title: "Visualizing data using t-SNE"
+  container-title: Journal of Machine Learning Research
+  volume: 9
+  issue: 86
+  page: 2579–2605
+  URL: https://jmlr.org/papers/v9/vandermaaten08a.html
+  verificado: jmlr.org, 2026-11-30
+
+- id: jarvelin2002
+  type: article-journal
+  author:
+    - {family: Järvelin, given: Kalervo}
+    - {family: Kekäläinen, given: Jaana}
+  issued: {date-parts: [[2002]]}
+  title: "Cumulated gain-based evaluation of IR techniques"
+  container-title: ACM Transactions on Information Systems
+  volume: 20
+  issue: 4
+  page: 422–446
+  DOI: 10.1145/582415.582418
+  verificado: Crossref, 2026-11-30
+
+- id: koren2009
+  type: article-journal
+  author:
+    - {family: Koren, given: Yehuda}
+    - {family: Bell, given: Robert}
+    - {family: Volinsky, given: Chris}
+  issued: {date-parts: [[2009]]}
+  title: "Matrix factorization techniques for recommender systems"
+  container-title: Computer
+  volume: 42
+  issue: 8
+  page: 30–37
+  DOI: 10.1109/MC.2009.263
+  verificado: Crossref, 2026-11-30
+
+- id: mnih2007
+  type: paper-conference
+  author:
+    - {family: Mnih, given: Andriy}
+    - {family: Salakhutdinov, given: Ruslan}
+  issued: {date-parts: [[2007]]}
+  title: "Probabilistic matrix factorization"
+  container-title: "Advances in Neural Information Processing Systems 20 (NIPS 2007)"
+  URL: https://proceedings.neurips.cc/paper_files/paper/2007/hash/d7322ed717dedf1eb4e6e52a37ea7bcd-Abstract.html
+  verificado: proceedings.neurips.cc, 2026-11-30
