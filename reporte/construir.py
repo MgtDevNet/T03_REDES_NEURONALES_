@@ -41,6 +41,7 @@ RAIZ = REPORTE.parent
 SECCIONES = REPORTE / "secciones"
 REFERENCIAS = REPORTE / "referencias.yaml"
 ESTILO_CSL = REPORTE / "estilos" / "apa-es.csl"
+PLANTILLA = REPORTE / "estilos" / "plantilla.html"
 CSS = REPORTE / "estilos" / "blog.css"
 SALIDA = REPORTE / "blog" / "index.html"
 
@@ -316,7 +317,7 @@ def construir_html(texto, inf: Informe):
         pandoc, "-f", "markdown-implicit_figures", "-t", "html5", "--standalone", "--embed-resources",
         "--citeproc", f"--bibliography={REFERENCIAS}", f"--csl={ESTILO_CSL}",
         "-M", "lang=es-ES", "-M", "link-citations=true", "-M", "toc-title=Contenido",
-        "--toc", "--toc-depth=2", "--number-sections", "--mathml", f"--css={CSS}",
+        "--toc", "--toc-depth=2", "--number-sections", "--mathml", f"--css={CSS}", f"--template={PLANTILLA}",
         f"--resource-path={REPORTE}:{RAIZ}", "-o", str(SALIDA),
     ]
     proc = subprocess.run(cmd, input=texto, capture_output=True, text=True, cwd=REPORTE)
