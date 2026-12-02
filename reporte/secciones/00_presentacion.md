@@ -14,12 +14,11 @@ abstract: |
   Universidad Nacional de Colombia, sede Medellín\
   Facultad de Minas · Departamento de Ciencias de la Computación y de la Decisión\
   Redes Neuronales y Algoritmos Bio-Inspirados · Semestre 2026-2
+enlaces: |
+  - Repositorio: <https://github.com/MgtDevNet/T03_REDES_NEURONALES_>
+  - Aplicación web: <https://travesia-t03.streamlit.app>
+  - Reporte técnico (este blog): <https://mgtdevnet.github.io/T03_REDES_NEURONALES_/>
+  - Video promocional: <https://youtu.be/Mb0eSADGFSI>
+  - Videos de contribución individual:
+      - Kevin Hair González Duarte (módulo 1): <https://youtu.be/yz1VGzQ9hEE>
 ---
-
-**Enlaces del proyecto**
-
-- Repositorio: <https://github.com/MgtDevNet/T03_REDES_NEURONALES_>
-- Aplicación web: <https://travesia-t03.streamlit.app>
-- Reporte técnico (este blog): <https://mgtdevnet.github.io/T03_REDES_NEURONALES_/>
-- Video promocional: *pendiente*
-- Videos de contribución individual: *pendiente*

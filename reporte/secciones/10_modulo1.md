@@ -55,8 +55,8 @@ Nota. Elaboración propia a partir de `src/build_dataset.py` y de los datos de l
 El diagnóstico exploratorio fundamentó las decisiones de modelado y de calendario:
 
 * La @fig-m1-cobertura muestra la cobertura mensual del registro histórico y confirma el hueco estructural de 2024 que obligó a segmentar el conjunto en tres bloques continuos (`B1`, `B2`, `B3`), mientras que la @fig-m1-series ilustra la dinámica diaria de demanda en corredores representativos de distinto volumen.
-* La @fig-m1-hipotesis valida empíricamente las hipótesis de calendario: los fines de semana, festivos, vísperas, puentes festivos y temporadas altas (receso escolar y Semana Santa) inducen saltos sistemáticos de demanda que justifican incorporar covariables deterministas futuras.
-* La @fig-m1-stl presenta la descomposición MSTL de la ruta representativa Bogotá–Cali con **estacionalidad semanal (7 días) y anual (365 días)** —donde se distinguen los ciclos de fin de semana y los repuntes de diciembre–enero y Semana Santa—, y la @fig-m1-acf confirma mediante ACF y PACF (hasta 42 días) la fuerte periodicidad semanal (rezagos 7, 14, 21 y 28) que sustenta la ventana histórica de 56 días (8 semanas).
+* El contraste de hipótesis se calculó sobre siete rutas representativas durante 2021–2023. La @fig-m1-hipotesis muestra algunos de esos patrones: perfil semanal por sentido (H1 y H5), comparación de festivos y puentes (H2) y perfil mensual de tres rutas (H3). Los resultados respaldan descriptivamente H1, H2 y H5. Para H3, el aumento es claro en fin de año y frecuente en Semana Santa, pero débil en junio–julio. En H4 se observa una caída coincidente con el Paro Nacional y promedios más altos en 2022–2023 que en 2021; esto no permite concluir que se recuperó el nivel prepandemia porque el análisis no incluye una referencia de 2019.
+* La @fig-m1-stl presenta la tendencia y la estacionalidad semanal estimadas con STL (periodo 7) para **las siete rutas**, no solo para Bogotá–Cali. La tendencia suavizada termina por encima de su nivel inicial en seis rutas; los cambios entre sus extremos van de +32,35 % a +309,45 %, mientras que Ibagué → Bogotá registra −4,13 % (@tbl-m1-stl-rutas). El perfil mensual normalizado de la @fig-m1-estacionalidad-anual complementa este análisis: los aumentos de diciembre se distinguen especialmente en Bogotá → Villavicencio, Bogotá → Ibagué, Bogotá → Cali y Cali → Bogotá, pero el patrón no es idéntico en todos los corredores. La @fig-m1-acf, calculada para dos rutas representativas, permite inspeccionar la autocorrelación hasta 42 días y los rezagos semanales 7, 14, 21 y 28, que sirven como referencia para probar ventanas históricas de 28 y 56 días.
 * Finalmente, la @fig-m1-pareto evidencia la concentración del error acumulado en las rutas de mayor volumen, lo que motivó la auditoría de anomalías DIVIPOLA y el enfoque de modelos globales capaces de compartir información entre rutas.
 
 ![Cobertura mensual de registros y hueco estructural de 2024](figuras/m1_eda_01_cobertura_mensual.png){#fig-m1-cobertura}
@@ -67,17 +67,53 @@ Nota. Cobertura mensual de despachos `ORIGEN` y delimitación de los bloques con
 
 Nota. Evolución diaria de pasajeros `ORIGEN` en corredores representativos de alta y media demanda. Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
 
-![Validación empírica de las hipótesis de calendario](figuras/m1_eda_07_hipotesis_demanda.png){#fig-m1-hipotesis}
+![Contraste descriptivo de las hipótesis de demanda](figuras/m1_eda_07_hipotesis_demanda.png){#fig-m1-hipotesis}
 
-Nota. Efecto de fines de semana, festivos, puentes y temporadas en la demanda diaria de pasajeros. Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
+Nota. Perfiles semanales por sentido (H1 y H5), comparación de festivos y puentes con días ordinarios del mismo día de semana (H2) y perfiles mensuales (H3). La evidencia de H4 se resume en la tabla de contraste de hipótesis. Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
 
-![Descomposición MSTL semanal y anual de la serie Bogotá–Cali](figuras/m1_eda_08_descomposicion_stl_bog_cali.png){#fig-m1-stl}
+![Tendencia y estacionalidad semanal de las siete rutas](figuras/m1_eda_08_stl_tendencia_estacionalidad_todas_rutas.png){#fig-m1-stl}
 
-Nota. Descomposición múltiple (MSTL) en tendencia, estacionalidad semanal (7 días), estacionalidad anual (365 días) y residuo para los pasajeros diarios en el corredor Bogotá–Cali (2021–2023). Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
+Nota. Descomposición STL con periodo 7 para cada ruta, mostrando la tendencia suavizada y el componente semanal durante 2021–2023. Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
+
+![Perfil de estacionalidad anual por ruta](figuras/m1_eda_08b_estacionalidad_anual_todas_rutas.png){#fig-m1-estacionalidad-anual}
+
+Nota. Promedios mensuales normalizados por la media de cada año y ruta. La figura permite comparar la forma del calendario anual, no los volúmenes absolutos entre rutas. Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
+
+Tabla: Resumen de tendencia STL y amplitud del componente semanal por ruta {#tbl-m1-stl-rutas}
+
+| Ruta | Tendencia inicial (pasajeros/día) | Tendencia final (pasajeros/día) | Cambio entre extremos | Amplitud semanal (pasajeros) |
+|---|---:|---:|---:|---:|
+| Medellín → Rionegro | 1.496,59 | 3.421,61 | **+128,63 %** | 655,46 |
+| Bogotá → Villavicencio | 827,90 | 2.216,91 | **+167,78 %** | 235,20 |
+| Villavicencio → Bogotá | 2.124,92 | 2.812,43 | **+32,35 %** | 415,28 |
+| Bogotá → Ibagué | 644,67 | 2.639,59 | **+309,45 %** | 393,97 |
+| Ibagué → Bogotá | 1.835,93 | 1.760,06 | **−4,13 %** | 440,46 |
+| Bogotá → Cali | 845,71 | 1.933,77 | **+128,66 %** | 167,56 |
+| Cali → Bogotá | 998,43 | 1.728,53 | **+73,13 %** | 86,09 |
+
+Nota. La tendencia inicial y final corresponden a los extremos del componente suavizado estimado con STL; el cambio porcentual no debe interpretarse como una tasa de crecimiento constante. La amplitud semanal es la diferencia entre el mayor y el menor promedio del componente estacional semanal. Elaboración propia.
 
 ![Funciones de autocorrelación ACF y PACF](figuras/m1_eda_09_acf_pacf.png){#fig-m1-acf}
 
-Nota. Autocorrelación (ACF) y autocorrelación parcial (PACF) hasta 42 días; los picos en múltiplos de 7 días evidencian la periodicidad semanal. Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
+Nota. ACF y PACF hasta 42 días para dos rutas representativas. Los picos en múltiplos de 7 días permiten inspeccionar la periodicidad semanal en esos corredores. Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
+
+### Contraste de las hipótesis sobre la demanda
+
+Para contrastar las hipótesis se analizaron siete rutas representativas a lo largo de 2021–2023 (1.095 días por ruta). Las comparaciones son descriptivas: permiten identificar patrones repetidos, pero no constituyen pruebas de significancia ni demuestran causalidad. La @tbl-m1-hipotesis resume la evidencia y la conclusión para cada hipótesis.
+
+Tabla: Resultados del contraste descriptivo de H1–H5 en las siete rutas {#tbl-m1-hipotesis}
+
+| Hipótesis | Evidencia observada | Conclusión |
+|---|---|---|
+| **H1. Patrón semanal** | La media de viernes a domingo supera la de martes y miércoles en **6 de 7 rutas**; la mediana del aumento es **4,48 %**. Medellín → Rionegro es la única excepción (**−0,15 %**). | **Respaldada descriptivamente.** El patrón aparece en la mayoría de las rutas, aunque su intensidad varía. |
+| **H2. Festivos y puentes** | Al comparar con días ordinarios del mismo día de semana, el promedio aumenta en **6 de 7 rutas**; la mediana es **9,75 %**. Bogotá → Ibagué registra el mayor aumento (**31,79 %**); Medellín → Rionegro presenta **−1,92 %**. | **Respaldada descriptivamente.** El aumento es frecuente, pero no uniforme entre corredores. |
+| **H3. Temporadas del año** | Fin de año/Reyes: **14 de 14** comparaciones positivas, mediana **+57,72 %**. Semana Santa: **17 de 21** positivas, mediana **+22,44 %**. Junio–julio: **12 de 21** positivas, mediana **+1,07 %**. | **Respaldo desigual.** Es claro para fin de año, razonable para Semana Santa y débil para junio–julio. Este último periodo es una aproximación general a las vacaciones escolares. |
+| **H4. Evolución de 2021 y años posteriores** | El promedio de octubre–diciembre de 2021 supera al de enero–marzo en **6 de 7 rutas**. Durante el Paro Nacional la media cae frente a las ventanas adyacentes en **las 7 rutas** (mediana: **−39,76 %**). La media de 2022–2023 supera la de 2021 en **las 7 rutas**, entre **16,93 % y 102,53 %**. | **Parcial / no concluyente respecto a la recuperación.** Los datos muestran la caída del paro y niveles posteriores más altos, pero no permiten afirmar recuperación frente a 2019 ni atribuir todos los cambios a la pandemia o al paro. |
+| **H5. Diferencias entre ida y regreso** | En los tres pares, la ida viernes–sábado supera al resto de días: Bogotá–Villavicencio **+22,65 %**, Bogotá–Ibagué **+42,80 %** y Bogotá–Cali **+5,53 %**. En los regresos, domingo–lunes aumenta **+14,87 %**, **+27,69 %** y **+2,42 %**, respectivamente. | **Respaldada descriptivamente.** El patrón esperado aparece completo en los tres pares, con diferencias de intensidad. |
+
+Nota. Comparaciones descriptivas sobre siete rutas, 2021–2023; los porcentajes son diferencias entre promedios, no pruebas de significancia. Elaboración propia con datos de la Superintendencia de Transporte [-@supertransporte2026].
+
+**Cómo interpretar estos resultados.** H3 no debe leerse como una confirmación igual para todas las temporadas: junio–julio apenas se separa de su referencia. En H4, comparar 2022–2023 con 2021 describe la evolución dentro del periodo disponible, pero no equivale a medir la recuperación pospandemia. Además, las series de Bogotá ↔ Cali contienen 27 y 31 días sin registro, según el sentido, que se completaron con cero para construir la serie; esos ceros pueden afectar los promedios. Por estas razones, las conclusiones se expresan como patrones descriptivos y no como efectos causales.
 
 ![Diagnóstico de Pareto del error acumulado por ruta](figuras/m1_diag_01_top20_error_acumulado.png){#fig-m1-pareto}
 
