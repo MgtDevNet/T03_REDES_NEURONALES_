@@ -19,7 +19,7 @@ ENLACES = {
     "Repositorio": "https://github.com/MgtDevNet/T03_REDES_NEURONALES_",
     "Reporte técnico": "https://mgtdevnet.github.io/T03_REDES_NEURONALES_/",
     "Video promocional": "https://youtu.be/Mb0eSADGFSI",
-    "Video individual: Kevin González (módulo 1)": "https://youtu.be/yz1VGzQ9hEE",
+    "Video de contribución individual": "https://youtu.be/yz1VGzQ9hEE",
 }
 
 MODULOS = {
