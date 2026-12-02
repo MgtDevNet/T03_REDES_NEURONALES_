@@ -20,7 +20,7 @@ La app solo importa las funciones de inferencia de cada módulo:
 | 2      | `modulo2_conduccion/src/predict.py`     | `predecir`, `gradcam`                       |
 | 3      | `modulo3_recomendacion/src/predict.py`  | `recomendar_usuario`, `recomendar_perfil_nuevo`, `historial` |
 
-Debe incluir enlaces al reporte técnico, al video promocional y a los videos de
+Debe incluir enlaces al reporte técnico, al video promocional y al video de
 contribución individual.
 
 ## Publicada

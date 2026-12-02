@@ -14,6 +14,7 @@ Colombia, sede Medellín. Sistema para una empresa de transporte intermunicipal 
 - Aplicación web: <https://travesia-t03.streamlit.app>
 - Reporte técnico (blog): <https://mgtdevnet.github.io/T03_REDES_NEURONALES_/>
 - Video promocional: <https://youtu.be/Mb0eSADGFSI>
+- Video de contribución individual: <https://youtu.be/yz1VGzQ9hEE>
 - Enunciado: [`docs/instrucciones_trabajo_3.pdf`](docs/instrucciones_trabajo_3.pdf)
 
 ## 1. Instalación (una sola vez)
